@@ -77,8 +77,8 @@ it is the site's own address, and keeping it in the config makes the
 per-environment value reviewable. Note that a Worker secret *shadows* a var of
 the same name, so don't recreate it with `wrangler secret put`.
 
-`.env.local` is now only read by Node scripts that run outside the Worker
-(`drizzle-kit studio`, and the one-shot Neon migration scripts).
+`.env.local` is now only read by `drizzle-kit studio`, which runs on Node and
+so cannot use a binding.
 
 In production the three secrets above are Worker secrets:
 

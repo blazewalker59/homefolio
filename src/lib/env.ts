@@ -1,13 +1,15 @@
 /**
  * Cross-runtime env accessor.
  *
- * Server code runs on Node locally (tsx scripts) and on Cloudflare Workers in
- * dev and production. Each surfaces configuration differently:
+ * All server code now runs on Cloudflare Workers — in dev as well as
+ * production, since @cloudflare/vite-plugin serves dev inside workerd.
  *
  *   - Cloudflare Workers: secrets + vars live on the `env` object handed to
  *     the Worker's fetch invocation. `src/server.ts` captures it into an
  *     AsyncLocalStorage scope; `getCloudflareEnv()` reads it back.
- *   - Node: `process.env.FOO`, populated from `.env.local` by the scripts.
+ *   - The `process.env` fallback below is kept as defensive cover for any
+ *     context outside a Worker request. Nothing exercises it today: the Node
+ *     scripts that used to (the one-shot Neon migration tooling) are gone.
  *
  * This used to dynamically `import("cloudflare:workers")` to reach the env.
  * That worked, but the virtual specifier is unresolvable off-Workers, so the
