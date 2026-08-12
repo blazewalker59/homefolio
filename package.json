@@ -25,10 +25,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply homefolio-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply homefolio-db --remote",
-    "db:studio": "drizzle-kit studio",
-    "db:export-neon": "tsx scripts/export-neon.ts",
-    "db:import-d1": "tsx scripts/import-d1.ts",
-    "db:verify-d1": "tsx scripts/verify-d1.ts"
+    "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
     "@base-ui-components/react": "1.0.0-rc.0",
@@ -64,15 +61,12 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.0.1",
-    "dotenv": "^17.4.2",
     "drizzle-kit": "^0.31.10",
     "eslint": "^9.39.0",
     "eslint-plugin-react-hooks": "^7.0.1",
     "jsdom": "^28.1.0",
     "msw": "^2.14.6",
-    "postgres": "^3.4.9",
     "prettier": "^3.6.0",
-    "tsx": "^4.22.4",
     "typescript": "^5.7.2",
     "vite": "^8.0.8",
     "vite-tsconfig-paths": "^5.1.4",

@@ -17,7 +17,6 @@ export default [
       ".output/**",
       ".wrangler/**",
       "coverage/**",
-      "scripts/migration-data/**",
       "src/routeTree.gen.ts",
     ],
   },

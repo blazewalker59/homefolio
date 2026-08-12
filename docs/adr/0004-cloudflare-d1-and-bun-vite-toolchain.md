@@ -91,8 +91,14 @@ into dollar amounts.
   stops tsconfig's include glob from sweeping it up.
 - `db:push` is gone; D1 migrations are files applied by wrangler, and pushing a
   schema directly would desync its `d1_migrations` bookkeeping.
-- The one-shot data migration lives in `scripts/export-neon.ts`,
-  `scripts/import-d1.ts` and `scripts/verify-d1.ts`. The importer derives its
+- The one-shot data migration was carried out by `scripts/export-neon.ts`,
+  `scripts/import-d1.ts` and `scripts/verify-d1.ts`. The importer derived its
   conversions from the Drizzle schema rather than a hand-written column list —
   a `timestamptz` and a `text` column are indistinguishable once JSON has
-  stringified them, so type cannot be inferred from the value.
+  stringified them, so type cannot be inferred from the value. All 62 rows
+  across 14 tables were moved and verified by per-table row count.
+
+  Those scripts, and the `postgres` / `tsx` / `dotenv` dependencies that only
+  they used, were deleted once the Neon project was decommissioned — they
+  could no longer run, and the local dump they read was destroyed along with
+  it. They remain in git history at the commit that added them.
