@@ -8,11 +8,11 @@
  */
 
 import { and, eq, ne } from "drizzle-orm";
+import type { ShapePoint } from "@/db/schema";
 import { getDb } from "@/db/client";
 import { shapes } from "@/db/schema";
-import type { ShapePoint } from "@/db/schema";
 
-function assertValidPoints(points: ShapePoint[]) {
+function assertValidPoints(points: Array<ShapePoint>) {
   if (!Array.isArray(points) || points.length < 3) {
     throw new Error("A shape needs at least 3 points");
   }
@@ -25,7 +25,7 @@ function assertValidPoints(points: ShapePoint[]) {
 export async function createShape(input: {
   homeId: string;
   floorId: string;
-  points: ShapePoint[];
+  points: Array<ShapePoint>;
   label?: string | null;
   color?: string | null;
   z?: number;
@@ -71,7 +71,12 @@ export async function getShape(shapeId: string) {
  */
 export async function updateShape(
   shapeId: string,
-  updates: { points?: ShapePoint[]; label?: string | null; color?: string | null; z?: number },
+  updates: {
+    points?: Array<ShapePoint>;
+    label?: string | null;
+    color?: string | null;
+    z?: number;
+  },
 ) {
   if (updates.points !== undefined) assertValidPoints(updates.points);
 

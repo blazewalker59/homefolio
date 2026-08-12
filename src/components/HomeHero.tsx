@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { ImagePlus, Camera, X } from "lucide-react";
-import { uploadHomePhotoFn, removeHomePhotoFn } from "@/server/home";
-import { isSupportedWebImage, optimizeImage, UNSUPPORTED_IMAGE_MESSAGE } from "@/lib/image";
+import { Camera, ImagePlus, X } from "lucide-react";
 import type { InferSelectModel } from "drizzle-orm";
 import type { homes } from "@/db/schema";
+import { removeHomePhotoFn, uploadHomePhotoFn } from "@/server/home";
+import {
+  UNSUPPORTED_IMAGE_MESSAGE,
+  isSupportedWebImage,
+  optimizeImage,
+} from "@/lib/image";
 
 type Home = InferSelectModel<typeof homes>;
 
@@ -17,7 +21,8 @@ async function fileToBase64(file: File): Promise<string> {
   const buffer = await file.arrayBuffer();
   let binary = "";
   const bytes = new Uint8Array(buffer);
-  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  for (let i = 0; i < bytes.length; i++)
+    binary += String.fromCharCode(bytes[i]);
   return btoa(binary);
 }
 
@@ -63,7 +68,10 @@ export function HomeHero({ home }: { home: Home }) {
 
     setPending(true);
     try {
-      const optimized = await optimizeImage(file, { maxEdge: 2048, quality: 0.82 });
+      const optimized = await optimizeImage(file, {
+        maxEdge: 2048,
+        quality: 0.82,
+      });
       const fileContent = await fileToBase64(optimized);
       await uploadHomePhotoFn({
         data: {
@@ -151,7 +159,11 @@ export function HomeHero({ home }: { home: Home }) {
             disabled={pending}
             className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-black/35 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition hover:bg-black/55 disabled:opacity-60"
           >
-            <Camera className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <Camera
+              className="h-3.5 w-3.5"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
             {pending ? "Saving…" : "Change"}
           </button>
           <button

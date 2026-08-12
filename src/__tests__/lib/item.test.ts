@@ -1,26 +1,26 @@
-import { describe, it, expect, vi, beforeEach } from "vite-plus/test";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  seedBuiltInTemplates,
-  listTemplates,
-  getTemplate,
+  canDeleteItem,
   createItem,
+  deleteItem,
+  getItem,
+  getTemplate,
   listItems,
   listItemsByRoom,
   listItemsBySystemUnit,
-  getItem,
-  updateItem,
+  listTemplates,
   moveItem,
-  deleteItem,
-  canDeleteItem,
+  seedBuiltInTemplates,
+  updateItem,
 } from "@/lib/item";
 import { BUILT_IN_TEMPLATES } from "@/lib/item-templates";
+
+import { getDb } from "@/db/client";
 
 // Mock the db client module.
 vi.mock("@/db/client", () => ({
   getDb: vi.fn(),
 }));
-
-import { getDb } from "@/db/client";
 
 const mockGetDb = vi.mocked(getDb);
 
@@ -269,7 +269,9 @@ describe("listItemsBySystemUnit", () => {
   });
 
   it("returns items for a specific system unit", async () => {
-    const mockItems = [{ id: "item-1", name: "Filter", systemUnitId: "unit-1" }];
+    const mockItems = [
+      { id: "item-1", name: "Filter", systemUnitId: "unit-1" },
+    ];
 
     const mockDb = {
       query: {

@@ -1,18 +1,48 @@
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
-  boolean,
   index,
   integer,
-  jsonb,
-  numeric,
-  pgTable,
+  sqliteTable,
   text,
-  timestamp,
   unique,
   uniqueIndex,
-  uuid,
-} from "drizzle-orm/pg-core";
-import { sql } from "drizzle-orm";
+} from "drizzle-orm/sqlite-core";
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Postgres → SQLite (Cloudflare D1) type mapping
+//
+// This schema was migrated off Neon Postgres. The substitutions, stated once,
+// so the rest of the file reads without commentary:
+//
+//   uuid().defaultRandom()  → text().$defaultFn(crypto.randomUUID)
+//   timestamp(withTimezone) → integer({ mode: "timestamp" })  [epoch SECONDS]
+//   boolean()               → integer({ mode: "boolean" })    [0/1]
+//   jsonb()                 → text({ mode: "json" })
+//   numeric(p, s)           → text()
+//
+// UUID primary keys are kept (as text) rather than switching to autoincrement
+// integers: the migrated rows carry their original ids, every FK already
+// points at them, and Better Auth is configured to mint `crypto.randomUUID()`
+// so newly-created rows match the existing shape.
+//
+// Timestamps are epoch SECONDS, not milliseconds — `mode: "timestamp"` is
+// seconds and `mode: "timestamp_ms"` is milliseconds. Everything here uses
+// seconds, and the `unixepoch()` SQL default agrees. Mixing the two silently
+// produces dates in 1970 or the year 56000, so do not change one without the
+// other.
+//
+// SQLite requires expression defaults to be parenthesised, hence
+// `sql`(unixepoch())`` rather than `sql`unixepoch()``.
+//
+// MONEY IS TEXT, NOT REAL. `numeric` columns (lot_size, purchase_price,
+// sale_price, amount, scale) become `text`, which looks odd until you note
+// that Postgres `numeric` already came back from the driver as a *string* —
+// so every call site already reads `parseFloat(home.purchasePrice)` and every
+// Zod validator already says `z.string()`. Keeping text preserves that
+// contract exactly, and preserves exact decimal digits. Using `real` would
+// change the TypeScript type at ~30 call sites and introduce binary float
+// error into dollar amounts, where 0.1 + 0.2 !== 0.3 is a real bug.
+// ──────────────────────────────────────────────────────────────────────────────
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Types
@@ -22,7 +52,7 @@ export interface TemplateField {
   key: string;
   label: string;
   type: "text" | "number" | "date" | "select" | "boolean";
-  options?: string[];
+  options?: Array<string>;
   required?: boolean;
 }
 
@@ -41,8 +71,10 @@ export interface ShapePoint {
 // in `src/lib/auth/server.ts`.
 //
 // We configure Better Auth to generate UUIDs (advanced.database.generateId)
-// so all `id` columns stay `uuid`. That's a big simplification vs flipping
-// everything to text.
+// so all `id` columns carry one id shape. On SQLite they are `text` rather
+// than Postgres `uuid`, so any string would now satisfy the column type — but
+// the rows migrated over from Neon carry UUID ids, and Better Auth's own
+// default id format would sit oddly alongside them.
 //
 // Our application-specific user fields (`username`, `display_name`,
 // `avatar_url`) live on this table as Better Auth `additionalFields`. The
@@ -50,20 +82,28 @@ export interface ShapePoint {
 // sign-in.
 // ──────────────────────────────────────────────────────────────────────────────
 
-export const users = pgTable("users", {
+export const users = sqliteTable("users", {
   // Better Auth writes this; we declare it NOT NULL + PK.
-  id: uuid("id").primaryKey().defaultRandom(),
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
   // Better Auth core fields.
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
-  emailVerified: boolean("email_verified").notNull().default(false),
+  emailVerified: integer("email_verified", { mode: "boolean" })
+    .notNull()
+    .default(false),
   image: text("image"),
   // Our app fields.
   username: text("username").notNull().unique(),
   displayName: text("display_name"),
   avatarUrl: text("avatar_url"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+  updatedAt: integer("updated_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
 });
 
 /**
@@ -71,19 +111,25 @@ export const users = pgTable("users", {
  * Sessions cascade-delete with the user. Expired rows are swept by
  * Better Auth itself on each `getSession()` call.
  */
-export const sessions = pgTable(
+export const sessions = sqliteTable(
   "sessions",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    userId: uuid("user_id")
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     token: text("token").notNull().unique(),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
   },
   (t) => [index("sessions_user_idx").on(t.userId)],
 );
@@ -93,28 +139,34 @@ export const sessions = pgTable(
  * — e.g. a Google account connected to a Homefolio user. For email/password
  * auth this is where the password hash would live; we don't use that.
  */
-export const accounts = pgTable(
+export const accounts = sqliteTable(
   "accounts",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    userId: uuid("user_id")
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     accountId: text("account_id").notNull(),
     providerId: text("provider_id").notNull(),
     accessToken: text("access_token"),
     refreshToken: text("refresh_token"),
-    accessTokenExpiresAt: timestamp("access_token_expires_at", {
-      withTimezone: true,
+    accessTokenExpiresAt: integer("access_token_expires_at", {
+      mode: "timestamp",
     }),
-    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", {
-      withTimezone: true,
+    refreshTokenExpiresAt: integer("refresh_token_expires_at", {
+      mode: "timestamp",
     }),
     scope: text("scope"),
     idToken: text("id_token"),
     password: text("password"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
   },
   (t) => [
     index("accounts_user_idx").on(t.userId),
@@ -127,15 +179,21 @@ export const accounts = pgTable(
  * verification, password reset, and OAuth state. Not user-cascaded — rows
  * are transient and Better Auth cleans them up by `expiresAt`.
  */
-export const verifications = pgTable(
+export const verifications = sqliteTable(
   "verifications",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
     identifier: text("identifier").notNull(),
     value: text("value").notNull(),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
   },
   (t) => [index("verifications_identifier_idx").on(t.identifier)],
 );
@@ -151,11 +209,13 @@ export const verifications = pgTable(
 // the home as sold (Slice 16).
 // ──────────────────────────────────────────────────────────────────────────────
 
-export const homes = pgTable(
+export const homes = sqliteTable(
   "homes",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    userId: uuid("user_id")
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" })
       .unique(),
@@ -163,17 +223,21 @@ export const homes = pgTable(
     address: text("address"),
     yearBuilt: integer("year_built"),
     sqft: integer("sqft"),
-    lotSize: numeric("lot_size", { precision: 10, scale: 2 }),
+    lotSize: text("lot_size"),
     bedCount: integer("bed_count"),
     bathCount: integer("bath_count"),
-    purchasePrice: numeric("purchase_price", { precision: 12, scale: 2 }),
-    purchaseDate: timestamp("purchase_date", { withTimezone: true }),
-    soldAt: timestamp("sold_at", { withTimezone: true }),
-    salePrice: numeric("sale_price", { precision: 12, scale: 2 }),
+    purchasePrice: text("purchase_price"),
+    purchaseDate: integer("purchase_date", { mode: "timestamp" }),
+    soldAt: integer("sold_at", { mode: "timestamp" }),
+    salePrice: text("sale_price"),
     photoStorageKey: text("photo_storage_key"),
     photoContentType: text("photo_content_type"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
   },
   (t) => [index("homes_user_idx").on(t.userId)],
 );
@@ -187,18 +251,24 @@ export const homes = pgTable(
 // contain items or documents.
 // ──────────────────────────────────────────────────────────────────────────────
 
-export const rooms = pgTable(
+export const rooms = sqliteTable(
   "rooms",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    homeId: uuid("home_id")
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    homeId: text("home_id")
       .notNull()
       .references(() => homes.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     category: text("category").notNull(),
     sortOrder: integer("sort_order").notNull().default(0),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
   },
   (t) => [index("rooms_home_idx").on(t.homeId)],
 );
@@ -211,17 +281,23 @@ export const rooms = pgTable(
 // protection: systems cannot be deleted if they contain sub-units or items.
 // ──────────────────────────────────────────────────────────────────────────────
 
-export const systems = pgTable(
+export const systems = sqliteTable(
   "systems",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    homeId: uuid("home_id")
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    homeId: text("home_id")
       .notNull()
       .references(() => homes.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     sortOrder: integer("sort_order").notNull().default(0),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
   },
   (t) => [index("systems_home_idx").on(t.homeId)],
 );
@@ -233,17 +309,23 @@ export const systems = pgTable(
 // Units belong to a system and cascade-delete with it.
 // ──────────────────────────────────────────────────────────────────────────────
 
-export const systemUnits = pgTable(
+export const systemUnits = sqliteTable(
   "system_units",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    systemId: uuid("system_id")
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    systemId: text("system_id")
       .notNull()
       .references(() => systems.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     sortOrder: integer("sort_order").notNull().default(0),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
   },
   (t) => [index("system_units_system_idx").on(t.systemId)],
 );
@@ -259,18 +341,28 @@ export const systemUnits = pgTable(
 // existing items.
 // ──────────────────────────────────────────────────────────────────────────────
 
-export const itemTemplates = pgTable(
+export const itemTemplates = sqliteTable(
   "item_templates",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    homeId: uuid("home_id").references(() => homes.id, { onDelete: "cascade" }),
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    homeId: text("home_id").references(() => homes.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     category: text("category").notNull(),
     description: text("description"),
-    fields: jsonb("fields").notNull().$type<TemplateField[]>(),
-    isBuiltIn: boolean("is_built_in").notNull().default(false),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    fields: text("fields", { mode: "json" })
+      .notNull()
+      .$type<Array<TemplateField>>(),
+    isBuiltIn: integer("is_built_in", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
   },
   (t) => [
     index("item_templates_home_idx").on(t.homeId),
@@ -288,24 +380,34 @@ export const itemTemplates = pgTable(
 // protection: items cannot be deleted if they have attached documents.
 // ──────────────────────────────────────────────────────────────────────────────
 
-export const items = pgTable(
+export const items = sqliteTable(
   "items",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    homeId: uuid("home_id")
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    homeId: text("home_id")
       .notNull()
       .references(() => homes.id, { onDelete: "cascade" }),
-    templateId: uuid("template_id")
+    templateId: text("template_id")
       .notNull()
       .references(() => itemTemplates.id),
     name: text("name").notNull(),
-    roomId: uuid("room_id").references(() => rooms.id, { onDelete: "set null" }),
-    systemUnitId: uuid("system_unit_id").references(() => systemUnits.id, {
+    roomId: text("room_id").references(() => rooms.id, {
       onDelete: "set null",
     }),
-    fields: jsonb("fields").notNull().$type<Record<string, unknown>>(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    systemUnitId: text("system_unit_id").references(() => systemUnits.id, {
+      onDelete: "set null",
+    }),
+    fields: text("fields", { mode: "json" })
+      .notNull()
+      .$type<Record<string, unknown>>(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
   },
   (t) => [
     index("items_home_idx").on(t.homeId),
@@ -323,27 +425,33 @@ export const items = pgTable(
 // is abstracted behind a module interface for future swapping.
 // ──────────────────────────────────────────────────────────────────────────────
 
-export const documents = pgTable(
+export const documents = sqliteTable(
   "documents",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    homeId: uuid("home_id")
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    homeId: text("home_id")
       .notNull()
       .references(() => homes.id, { onDelete: "cascade" }),
     entityType: text("entity_type").notNull(), // 'home' | 'room' | 'system' | 'item'
-    entityId: uuid("entity_id").notNull(),
+    entityId: text("entity_id").notNull(),
     type: text("type").notNull(), // 'receipt' | 'image' | 'manual' | 'warranty' | 'contract' | 'other'
     filename: text("filename").notNull(),
     mimeType: text("mime_type").notNull(),
     size: integer("size").notNull(),
     storageKey: text("storage_key").notNull().unique(),
     notes: text("notes"),
-    amount: numeric("amount", { precision: 10, scale: 2 }), // Only used for receipts
-    uploadedBy: uuid("uploaded_by")
+    amount: text("amount"), // Only used for receipts
+    uploadedBy: text("uploaded_by")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
   },
   (t) => [
     index("documents_home_idx").on(t.homeId),
@@ -362,24 +470,30 @@ export const documents = pgTable(
 // Auto-generation hooks fire on user actions (item creation, item movement).
 // ──────────────────────────────────────────────────────────────────────────────
 
-export const activities = pgTable(
+export const activities = sqliteTable(
   "activities",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    homeId: uuid("home_id")
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    homeId: text("home_id")
       .notNull()
       .references(() => homes.id, { onDelete: "cascade" }),
     type: text("type").notNull(), // 'maintenance' | 'purchase' | 'improvement' | 'repair' | 'inspection' | 'other'
-    timestamp: timestamp("timestamp", { withTimezone: true }).notNull(),
+    timestamp: integer("timestamp", { mode: "timestamp" }).notNull(),
     description: text("description").notNull(),
     entityType: text("entity_type"), // 'room' | 'system' | 'item' | null
-    entityId: uuid("entity_id"),
+    entityId: text("entity_id"),
     notes: text("notes"),
-    createdBy: uuid("created_by")
+    createdBy: text("created_by")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
   },
   (t) => [
     index("activities_home_idx").on(t.homeId),
@@ -399,19 +513,25 @@ export const activities = pgTable(
 // later slice).
 // ──────────────────────────────────────────────────────────────────────────────
 
-export const floors = pgTable(
+export const floors = sqliteTable(
   "floors",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    homeId: uuid("home_id")
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    homeId: text("home_id")
       .notNull()
       .references(() => homes.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     sortOrder: integer("sort_order").notNull().default(0),
     // Reserved: grid-units-per-real-world-unit. Null = abstract grid (v1).
-    scale: numeric("scale", { precision: 10, scale: 4 }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    scale: text("scale"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
   },
   (t) => [index("floors_home_idx").on(t.homeId)],
 );
@@ -427,32 +547,47 @@ export const floors = pgTable(
 // cascade-delete with their Floor.
 // ──────────────────────────────────────────────────────────────────────────────
 
-export const shapes = pgTable(
+export const shapes = sqliteTable(
   "shapes",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    homeId: uuid("home_id")
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    homeId: text("home_id")
       .notNull()
       .references(() => homes.id, { onDelete: "cascade" }),
-    floorId: uuid("floor_id")
+    floorId: text("floor_id")
       .notNull()
       .references(() => floors.id, { onDelete: "cascade" }),
-    roomId: uuid("room_id").references(() => rooms.id, { onDelete: "set null" }),
-    points: jsonb("points").notNull().$type<ShapePoint[]>(),
+    roomId: text("room_id").references(() => rooms.id, {
+      onDelete: "set null",
+    }),
+    points: text("points", { mode: "json" })
+      .notNull()
+      .$type<Array<ShapePoint>>(),
     label: text("label"),
     color: text("color"),
     z: integer("z").notNull().default(0),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
   },
   (t) => [
     index("shapes_home_idx").on(t.homeId),
     index("shapes_floor_idx").on(t.floorId),
     // 1 Room ↔ 1 Shape: a room can be referenced by at most one shape. Partial
-    // so multiple unlinked (null room_id) shapes are still allowed.
+    // so multiple unlinked (null room_id) shapes are still allowed. SQLite
+    // supports partial indexes, so this survives the migration unchanged.
+    //
+    // The predicate is written as a bare column name rather than `${t.roomId}`
+    // because drizzle renders a column reference with its table qualifier,
+    // and SQLite rejects a qualified name inside CREATE INDEX ... WHERE.
     uniqueIndex("shapes_room_uq")
       .on(t.roomId)
-      .where(sql`${t.roomId} is not null`),
+      .where(sql`room_id is not null`),
   ],
 );
 
@@ -509,28 +644,49 @@ export const systemsRelations = relations(systems, ({ one, many }) => ({
 }));
 
 export const systemUnitsRelations = relations(systemUnits, ({ one, many }) => ({
-  system: one(systems, { fields: [systemUnits.systemId], references: [systems.id] }),
+  system: one(systems, {
+    fields: [systemUnits.systemId],
+    references: [systems.id],
+  }),
   items: many(items),
 }));
 
-export const itemTemplatesRelations = relations(itemTemplates, ({ one, many }) => ({
-  home: one(homes, { fields: [itemTemplates.homeId], references: [homes.id] }),
-  items: many(items),
-}));
+export const itemTemplatesRelations = relations(
+  itemTemplates,
+  ({ one, many }) => ({
+    home: one(homes, {
+      fields: [itemTemplates.homeId],
+      references: [homes.id],
+    }),
+    items: many(items),
+  }),
+);
 
 export const itemsRelations = relations(items, ({ one }) => ({
   home: one(homes, { fields: [items.homeId], references: [homes.id] }),
-  template: one(itemTemplates, { fields: [items.templateId], references: [itemTemplates.id] }),
+  template: one(itemTemplates, {
+    fields: [items.templateId],
+    references: [itemTemplates.id],
+  }),
   room: one(rooms, { fields: [items.roomId], references: [rooms.id] }),
-  systemUnit: one(systemUnits, { fields: [items.systemUnitId], references: [systemUnits.id] }),
+  systemUnit: one(systemUnits, {
+    fields: [items.systemUnitId],
+    references: [systemUnits.id],
+  }),
 }));
 
 export const documentsRelations = relations(documents, ({ one }) => ({
   home: one(homes, { fields: [documents.homeId], references: [homes.id] }),
-  uploader: one(users, { fields: [documents.uploadedBy], references: [users.id] }),
+  uploader: one(users, {
+    fields: [documents.uploadedBy],
+    references: [users.id],
+  }),
 }));
 
 export const activitiesRelations = relations(activities, ({ one }) => ({
   home: one(homes, { fields: [activities.homeId], references: [homes.id] }),
-  creator: one(users, { fields: [activities.createdBy], references: [users.id] }),
+  creator: one(users, {
+    fields: [activities.createdBy],
+    references: [users.id],
+  }),
 }));

@@ -1,16 +1,16 @@
-import { describe, it, expect, vi, beforeEach } from "vite-plus/test";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { searchHome } from "@/lib/search";
+
+import { getDb } from "@/db/client";
 
 vi.mock("@/db/client", () => ({
   getDb: vi.fn(),
 }));
 
-import { getDb } from "@/db/client";
-
 const mockGetDb = vi.mocked(getDb);
 
 // Helper to create a mock query chain
-function createMockQueryChain(result: any[]) {
+function createMockQueryChain(result: Array<any>) {
   return {
     from: vi.fn().mockReturnThis(),
     where: vi.fn().mockReturnThis(),
@@ -60,7 +60,9 @@ describe("searchHome", () => {
   });
 
   it("searches items by name with template join", async () => {
-    const mockItems = [{ id: "item-1", name: "Living Room Sofa", category: "furniture" }];
+    const mockItems = [
+      { id: "item-1", name: "Living Room Sofa", category: "furniture" },
+    ];
 
     const mockDb = {
       select: vi.fn().mockReturnValue(createMockQueryChain(mockItems)),
@@ -77,7 +79,9 @@ describe("searchHome", () => {
   });
 
   it("searches documents by filename and notes", async () => {
-    const mockDocuments = [{ id: "doc-1", filename: "HVAC_receipt.pdf", notes: "Annual service" }];
+    const mockDocuments = [
+      { id: "doc-1", filename: "HVAC_receipt.pdf", notes: "Annual service" },
+    ];
 
     const mockDb = {
       select: vi.fn().mockReturnValue(createMockQueryChain(mockDocuments)),
@@ -94,7 +98,11 @@ describe("searchHome", () => {
 
   it("searches activities by description and notes", async () => {
     const mockActivities = [
-      { id: "activity-1", description: "Replaced air filter", notes: "HVAC maintenance" },
+      {
+        id: "activity-1",
+        description: "Replaced air filter",
+        notes: "HVAC maintenance",
+      },
     ];
 
     const mockDb = {
@@ -146,15 +154,27 @@ describe("searchHome", () => {
       select: vi
         .fn()
         .mockReturnValueOnce(
-          createMockQueryChain([{ id: "r1", name: "Room", category: "bedroom" }]),
+          createMockQueryChain([
+            { id: "r1", name: "Room", category: "bedroom" },
+          ]),
         )
-        .mockReturnValueOnce(createMockQueryChain([{ id: "s1", name: "System" }]))
         .mockReturnValueOnce(
-          createMockQueryChain([{ id: "i1", name: "Item", category: "furniture" }]),
+          createMockQueryChain([{ id: "s1", name: "System" }]),
         )
-        .mockReturnValueOnce(createMockQueryChain([{ id: "d1", filename: "doc.pdf", notes: null }]))
         .mockReturnValueOnce(
-          createMockQueryChain([{ id: "a1", description: "Activity", notes: null }]),
+          createMockQueryChain([
+            { id: "i1", name: "Item", category: "furniture" },
+          ]),
+        )
+        .mockReturnValueOnce(
+          createMockQueryChain([
+            { id: "d1", filename: "doc.pdf", notes: null },
+          ]),
+        )
+        .mockReturnValueOnce(
+          createMockQueryChain([
+            { id: "a1", description: "Activity", notes: null },
+          ]),
         ),
     };
     mockGetDb.mockResolvedValue(mockDb as any);

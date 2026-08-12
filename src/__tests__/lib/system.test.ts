@@ -1,24 +1,24 @@
-import { describe, it, expect, vi, beforeEach } from "vite-plus/test";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  createSystem,
-  listSystems,
-  getSystem,
-  updateSystem,
-  deleteSystem,
   canDeleteSystem,
+  createSystem,
   createSystemUnit,
-  listSystemUnits,
-  getSystemUnit,
-  updateSystemUnit,
+  deleteSystem,
   deleteSystemUnit,
+  getSystem,
+  getSystemUnit,
+  listSystemUnits,
+  listSystems,
+  updateSystem,
+  updateSystemUnit,
 } from "@/lib/system";
+
+import { getDb } from "@/db/client";
 
 // Mock the db client module.
 vi.mock("@/db/client", () => ({
   getDb: vi.fn(),
 }));
-
-import { getDb } from "@/db/client";
 
 const mockGetDb = vi.mocked(getDb);
 
@@ -282,7 +282,12 @@ describe("listSystemUnits", () => {
 
   it("returns units ordered by sortOrder then name", async () => {
     const mockUnits = [
-      { id: "unit-1", systemId: "system-456", name: "Downstairs", sortOrder: 0 },
+      {
+        id: "unit-1",
+        systemId: "system-456",
+        name: "Downstairs",
+        sortOrder: 0,
+      },
       { id: "unit-2", systemId: "system-456", name: "Upstairs", sortOrder: 1 },
     ];
 

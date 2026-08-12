@@ -14,11 +14,11 @@ export interface StorageProvider {
    * @param contentType - MIME type of the file
    * @returns Storage metadata including the final key
    */
-  upload(
+  upload: (
     key: string,
     body: ArrayBuffer | Uint8Array,
     contentType: string,
-  ): Promise<{ key: string; size: number }>;
+  ) => Promise<{ key: string; size: number }>;
 
   /**
    * Download a file from storage.
@@ -26,14 +26,14 @@ export interface StorageProvider {
    * @param key - Storage key to retrieve
    * @returns File content as ArrayBuffer, or null if not found
    */
-  download(key: string): Promise<ArrayBuffer | null>;
+  download: (key: string) => Promise<ArrayBuffer | null>;
 
   /**
    * Delete a file from storage.
    *
    * @param key - Storage key to delete
    */
-  delete(key: string): Promise<void>;
+  delete: (key: string) => Promise<void>;
 
   /**
    * Generate a signed URL for temporary access to a file.
@@ -42,7 +42,7 @@ export interface StorageProvider {
    * @param expiresIn - URL expiration time in seconds (default: 3600)
    * @returns Signed URL string
    */
-  getSignedUrl(key: string, expiresIn?: number): Promise<string>;
+  getSignedUrl: (key: string, expiresIn?: number) => Promise<string>;
 }
 
 /**
@@ -62,7 +62,12 @@ export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 /**
  * Entity types that can have documents attached.
  */
-export const DOCUMENT_ENTITY_TYPES = ["home", "room", "system", "item"] as const;
+export const DOCUMENT_ENTITY_TYPES = [
+  "home",
+  "room",
+  "system",
+  "item",
+] as const;
 
 export type DocumentEntityType = (typeof DOCUMENT_ENTITY_TYPES)[number];
 

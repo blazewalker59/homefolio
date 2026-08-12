@@ -1,18 +1,27 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Eye, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import {
-  listFloorsFn,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+} from "lucide-react";
+import type { InferSelectModel } from "drizzle-orm";
+import type { floors, rooms, shapes } from "@/db/schema";
+import {
   createFloorFn,
-  updateFloorFn,
-  reorderFloorsFn,
   deleteFloorFn,
+  listFloorsFn,
+  reorderFloorsFn,
+  updateFloorFn,
 } from "@/server/floor";
 import { listShapesFn } from "@/server/shape";
 import { listRoomsFn } from "@/server/room";
 import { RoomPeek } from "@/components/blueprint/RoomPeek";
-import type { InferSelectModel } from "drizzle-orm";
-import type { floors, shapes, rooms } from "@/db/schema";
 
 type Floor = InferSelectModel<typeof floors>;
 type Shape = InferSelectModel<typeof shapes>;
@@ -20,13 +29,21 @@ type Room = InferSelectModel<typeof rooms>;
 
 // react-konva touches `window`/`canvas`, so it must never run during SSR.
 // Lazy-load it and only mount once we're on the client (see `mounted` below).
-const BlueprintCanvas = lazy(() => import("@/components/blueprint/BlueprintCanvas"));
+const BlueprintCanvas = lazy(
+  () => import("@/components/blueprint/BlueprintCanvas"),
+);
 
 export const Route = createFileRoute("/_app/blueprint")({
   loader: async () => {
     try {
-      const [floorsList, roomsList] = await Promise.all([listFloorsFn(), listRoomsFn()]);
-      return { floors: floorsList as Floor[], rooms: roomsList as Room[] };
+      const [floorsList, roomsList] = await Promise.all([
+        listFloorsFn(),
+        listRoomsFn(),
+      ]);
+      return {
+        floors: floorsList as Array<Floor>,
+        rooms: roomsList as Array<Room>,
+      };
     } catch (err) {
       if (err instanceof Error && err.message === "Not authenticated") {
         throw redirect({ to: "/sign-in" });
@@ -47,8 +64,12 @@ function BlueprintPage() {
   const [peekRoomId, setPeekRoomId] = useState<string | null>(null);
   const navigate = useNavigate();
 
-  const peekRoom = peekRoomId ? (rooms.find((r) => r.id === peekRoomId) ?? null) : null;
-  const [selectedId, setSelectedId] = useState<string | null>(initialFloors[0]?.id ?? null);
+  const peekRoom = peekRoomId
+    ? (rooms.find((r) => r.id === peekRoomId) ?? null)
+    : null;
+  const [selectedId, setSelectedId] = useState<string | null>(
+    initialFloors[0]?.id ?? null,
+  );
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
@@ -60,7 +81,7 @@ function BlueprintPage() {
   useEffect(() => setMounted(true), []);
 
   // Load shapes for the selected floor.
-  const [shapes, setShapes] = useState<Shape[]>([]);
+  const [shapes, setShapes] = useState<Array<Shape>>([]);
   const [loadingShapes, setLoadingShapes] = useState(false);
   useEffect(() => {
     if (!selectedId) {
@@ -71,7 +92,7 @@ function BlueprintPage() {
     setLoadingShapes(true);
     listShapesFn({ data: { floorId: selectedId } })
       .then((rows) => {
-        if (!cancelled) setShapes(rows as Shape[]);
+        if (!cancelled) setShapes(rows as Array<Shape>);
       })
       .catch(() => {
         if (!cancelled) setShapes([]);
@@ -88,7 +109,9 @@ function BlueprintPage() {
     const defaultName = `Floor ${floors.length + 1}`;
     setBusy(true);
     try {
-      const created = (await createFloorFn({ data: { name: defaultName } })) as Floor;
+      const created = (await createFloorFn({
+        data: { name: defaultName },
+      })) as Floor;
       setFloors((prev) => [...prev, created]);
       setSelectedId(created.id);
     } catch (err) {
@@ -108,7 +131,9 @@ function BlueprintPage() {
     if (!name) return;
     setBusy(true);
     try {
-      const updated = (await updateFloorFn({ data: { floorId, name } })) as Floor;
+      const updated = (await updateFloorFn({
+        data: { floorId, name },
+      })) as Floor;
       setFloors((prev) => prev.map((f) => (f.id === floorId ? updated : f)));
       setEditingId(null);
     } catch (err) {
@@ -138,7 +163,12 @@ function BlueprintPage() {
   }
 
   async function handleDelete(floor: Floor) {
-    if (!confirm(`Delete "${floor.name}"? Anything drawn on this floor will be removed.`)) return;
+    if (
+      !confirm(
+        `Delete "${floor.name}"? Anything drawn on this floor will be removed.`,
+      )
+    )
+      return;
     setBusy(true);
     try {
       await deleteFloorFn({ data: { floorId: floor.id } });
@@ -183,7 +213,11 @@ function BlueprintPage() {
                     : "text-[var(--sea-ink-soft)] hover:text-[var(--sea-ink)]"
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                <Icon
+                  className="h-3.5 w-3.5"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
                 {m === "view" ? "View" : "Edit"}
               </button>
             );
@@ -275,15 +309,23 @@ function BlueprintPage() {
                             aria-label="Move floor up"
                             className="rounded-full p-1 text-[var(--sea-ink-soft)] transition hover:bg-[var(--link-bg-hover)] hover:text-[var(--sea-ink)] disabled:opacity-30"
                           >
-                            <ChevronLeft className="h-3.5 w-3.5" strokeWidth={2} />
+                            <ChevronLeft
+                              className="h-3.5 w-3.5"
+                              strokeWidth={2}
+                            />
                           </button>
                           <button
                             onClick={() => move(floor.id, 1)}
-                            disabled={busy || floors[floors.length - 1]?.id === floor.id}
+                            disabled={
+                              busy || floors[floors.length - 1]?.id === floor.id
+                            }
                             aria-label="Move floor down"
                             className="rounded-full p-1 text-[var(--sea-ink-soft)] transition hover:bg-[var(--link-bg-hover)] hover:text-[var(--sea-ink)] disabled:opacity-30"
                           >
-                            <ChevronRight className="h-3.5 w-3.5" strokeWidth={2} />
+                            <ChevronRight
+                              className="h-3.5 w-3.5"
+                              strokeWidth={2}
+                            />
                           </button>
                           <button
                             onClick={() => startRename(floor)}
@@ -313,7 +355,11 @@ function BlueprintPage() {
               disabled={busy}
               className="flex items-center gap-1 rounded-full border border-dashed border-[var(--line)] px-3 py-1.5 text-sm font-medium text-[var(--sea-ink-soft)] transition hover:border-[var(--lagoon-deep)] hover:text-[var(--lagoon-deep)] disabled:opacity-50"
             >
-              <Plus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+              <Plus
+                className="h-3.5 w-3.5"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
               Add floor
             </button>
           </div>
@@ -344,7 +390,9 @@ function BlueprintPage() {
           roomName={peekRoom.name}
           category={peekRoom.category}
           onClose={() => setPeekRoomId(null)}
-          onManage={() => navigate({ to: "/rooms", search: { focus: peekRoom.id } })}
+          onManage={() =>
+            navigate({ to: "/rooms", search: { focus: peekRoom.id } })
+          }
         />
       )}
     </main>

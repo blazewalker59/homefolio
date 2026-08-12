@@ -95,7 +95,10 @@ function SetupPage() {
           </div>
 
           <div>
-            <label htmlFor="name" className="mb-2 block text-sm font-medium text-[var(--sea-ink)]">
+            <label
+              htmlFor="name"
+              className="mb-2 block text-sm font-medium text-[var(--sea-ink)]"
+            >
               Home name (optional)
             </label>
             <input

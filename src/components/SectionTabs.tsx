@@ -1,21 +1,27 @@
 import { Link } from "@tanstack/react-router";
 import {
-  DoorOpen,
-  Wrench,
-  Package,
-  FileText,
   ClipboardList,
+  DoorOpen,
+  FileText,
   Map,
-  type LucideIcon,
+  Package,
+  Wrench,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 type Tab = {
-  to: "/rooms" | "/systems" | "/items" | "/documents" | "/activities" | "/blueprint";
+  to:
+    | "/rooms"
+    | "/systems"
+    | "/items"
+    | "/documents"
+    | "/activities"
+    | "/blueprint";
   label: string;
   icon: LucideIcon;
 };
 
-const TABS: Tab[] = [
+const TABS: Array<Tab> = [
   { to: "/blueprint", label: "Blueprint", icon: Map },
   { to: "/rooms", label: "Rooms", icon: DoorOpen },
   { to: "/systems", label: "Systems", icon: Wrench },
@@ -28,7 +34,10 @@ export default function SectionTabs() {
   return (
     <>
       {/* Desktop / wide — horizontal tab strip under the header. */}
-      <nav aria-label="Sections" className="hidden border-b border-[var(--line)] md:block">
+      <nav
+        aria-label="Sections"
+        className="hidden border-b border-[var(--line)] md:block"
+      >
         <div className="page-wrap flex items-stretch gap-1 px-4">
           {TABS.map(({ to, label, icon: Icon }) => (
             <Link
@@ -40,7 +49,9 @@ export default function SectionTabs() {
                 <>
                   <Icon
                     className={`h-4 w-4 transition ${
-                      isActive ? "text-[var(--lagoon-deep)]" : "text-[var(--sea-ink-soft)]"
+                      isActive
+                        ? "text-[var(--lagoon-deep)]"
+                        : "text-[var(--sea-ink-soft)]"
                     }`}
                     strokeWidth={1.75}
                     aria-hidden="true"
@@ -96,7 +107,9 @@ export default function SectionTabs() {
                   >
                     <Icon
                       className={`h-5 w-5 transition ${
-                        isActive ? "text-[var(--lagoon-deep)]" : "text-[var(--sea-ink-soft)]"
+                        isActive
+                          ? "text-[var(--lagoon-deep)]"
+                          : "text-[var(--sea-ink-soft)]"
                       }`}
                       strokeWidth={isActive ? 2 : 1.75}
                       aria-hidden="true"

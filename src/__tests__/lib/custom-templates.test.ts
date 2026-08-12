@@ -1,23 +1,23 @@
-import { describe, it, expect, vi, beforeEach } from "vite-plus/test";
-import {
-  listCustomTemplates,
-  createCustomTemplate,
-  updateCustomTemplate,
-  deleteCustomTemplate,
-  canDeleteCustomTemplate,
-  createItem,
-} from "@/lib/item";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TemplateField } from "@/db/schema";
+import {
+  canDeleteCustomTemplate,
+  createCustomTemplate,
+  createItem,
+  deleteCustomTemplate,
+  listCustomTemplates,
+  updateCustomTemplate,
+} from "@/lib/item";
+
+import { getDb } from "@/db/client";
 
 vi.mock("@/db/client", () => ({
   getDb: vi.fn(),
 }));
 
-import { getDb } from "@/db/client";
-
 const mockGetDb = vi.mocked(getDb);
 
-const mockFields: TemplateField[] = [
+const mockFields: Array<TemplateField> = [
   { key: "brand", label: "Brand", type: "text" },
   { key: "model", label: "Model", type: "text" },
 ];
@@ -94,8 +94,13 @@ describe("createCustomTemplate", () => {
   });
 
   it("creates a template with dropdown field options", async () => {
-    const fieldsWithOptions: TemplateField[] = [
-      { key: "size", label: "Size", type: "select", options: ["Small", "Medium", "Large"] },
+    const fieldsWithOptions: Array<TemplateField> = [
+      {
+        key: "size",
+        label: "Size",
+        type: "select",
+        options: ["Small", "Medium", "Large"],
+      },
     ];
 
     const newTemplate = {
@@ -153,13 +158,15 @@ describe("updateCustomTemplate", () => {
     };
     mockGetDb.mockResolvedValue(mockDb as any);
 
-    const result = await updateCustomTemplate("custom-1", { name: "Updated Appliance" });
+    const result = await updateCustomTemplate("custom-1", {
+      name: "Updated Appliance",
+    });
 
     expect(result?.name).toBe("Updated Appliance");
   });
 
   it("updates template fields", async () => {
-    const newFields: TemplateField[] = [
+    const newFields: Array<TemplateField> = [
       { key: "brand", label: "Brand", type: "text" },
       { key: "year", label: "Year", type: "number" },
     ];
@@ -184,7 +191,9 @@ describe("updateCustomTemplate", () => {
     };
     mockGetDb.mockResolvedValue(mockDb as any);
 
-    const result = await updateCustomTemplate("custom-1", { fields: newFields });
+    const result = await updateCustomTemplate("custom-1", {
+      fields: newFields,
+    });
 
     expect(result?.fields).toEqual(newFields);
   });

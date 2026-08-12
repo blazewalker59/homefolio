@@ -1,15 +1,18 @@
-import { describe, it, expect, vi, beforeEach } from "vite-plus/test";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  createDocument,
-  listDocuments,
-  listDocumentsByHome,
-  getDocument,
-  deleteDocument,
-  listReceiptsByHome,
   calculateReceiptTotal,
   calculateRoomReceiptTotal,
+  createDocument,
+  deleteDocument,
+  getDocument,
+  listDocuments,
+  listDocumentsByHome,
+  listReceiptsByHome,
 } from "@/lib/document";
 import * as storage from "@/lib/storage";
+
+import { getDb } from "@/db/client";
+import { logReceiptUploaded } from "@/lib/activity";
 
 vi.mock("@/db/client", () => ({
   getDb: vi.fn(),
@@ -28,9 +31,6 @@ vi.mock("@/lib/storage", () => {
 vi.mock("@/lib/activity", () => ({
   logReceiptUploaded: vi.fn().mockResolvedValue({ id: "activity-1" }),
 }));
-
-import { getDb } from "@/db/client";
-import { logReceiptUploaded } from "@/lib/activity";
 
 const mockGetDb = vi.mocked(getDb);
 const mockGetStorageProvider = vi.mocked(storage.getStorageProvider);
@@ -86,7 +86,12 @@ describe("createDocument", () => {
     });
 
     expect(mockStorage.upload).toHaveBeenCalled();
-    expect(mockGenerateStorageKey).toHaveBeenCalledWith("home-1", "room", "room-1", "manual.pdf");
+    expect(mockGenerateStorageKey).toHaveBeenCalledWith(
+      "home-1",
+      "room",
+      "room-1",
+      "manual.pdf",
+    );
     expect(result).toEqual(mockDoc);
   });
 });
@@ -230,7 +235,9 @@ describe("createDocument with receipt", () => {
       upload: vi.fn().mockResolvedValue({ key: "test-key", size: 1024 }),
     };
     mockGetStorageProvider.mockReturnValue(mockStorage as any);
-    mockGenerateStorageKey.mockReturnValue("home-1/room/room-1/123-receipt.jpg");
+    mockGenerateStorageKey.mockReturnValue(
+      "home-1/room/room-1/123-receipt.jpg",
+    );
 
     const mockDoc = {
       id: "doc-1",
@@ -279,7 +286,9 @@ describe("createDocument with receipt", () => {
       upload: vi.fn().mockResolvedValue({ key: "test-key", size: 1024 }),
     };
     mockGetStorageProvider.mockReturnValue(mockStorage as any);
-    mockGenerateStorageKey.mockReturnValue("home-1/room/room-1/123-receipt.jpg");
+    mockGenerateStorageKey.mockReturnValue(
+      "home-1/room/room-1/123-receipt.jpg",
+    );
 
     const mockDoc = {
       id: "doc-1",
@@ -411,11 +420,41 @@ describe("calculateRoomReceiptTotal", () => {
 
   it("sums receipts attached to the room and to its items, ignoring others", async () => {
     const mockReceipts = [
-      { id: "d1", type: "receipt", entityType: "room", entityId: "room-1", amount: "100.00" },
-      { id: "d2", type: "receipt", entityType: "item", entityId: "item-1", amount: "50.00" },
-      { id: "d3", type: "receipt", entityType: "item", entityId: "item-x", amount: "999.00" }, // not in room
-      { id: "d4", type: "receipt", entityType: "room", entityId: "room-2", amount: "999.00" }, // other room
-      { id: "d5", type: "receipt", entityType: "item", entityId: "item-2", amount: "25.50" },
+      {
+        id: "d1",
+        type: "receipt",
+        entityType: "room",
+        entityId: "room-1",
+        amount: "100.00",
+      },
+      {
+        id: "d2",
+        type: "receipt",
+        entityType: "item",
+        entityId: "item-1",
+        amount: "50.00",
+      },
+      {
+        id: "d3",
+        type: "receipt",
+        entityType: "item",
+        entityId: "item-x",
+        amount: "999.00",
+      }, // not in room
+      {
+        id: "d4",
+        type: "receipt",
+        entityType: "room",
+        entityId: "room-2",
+        amount: "999.00",
+      }, // other room
+      {
+        id: "d5",
+        type: "receipt",
+        entityType: "item",
+        entityId: "item-2",
+        amount: "25.50",
+      },
     ];
     const mockDb = {
       select: vi.fn().mockReturnValue({
@@ -428,7 +467,10 @@ describe("calculateRoomReceiptTotal", () => {
     };
     mockGetDb.mockResolvedValue(mockDb as any);
 
-    const total = await calculateRoomReceiptTotal("home-1", "room-1", ["item-1", "item-2"]);
+    const total = await calculateRoomReceiptTotal("home-1", "room-1", [
+      "item-1",
+      "item-2",
+    ]);
 
     expect(total).toBeCloseTo(175.5); // 100 + 50 + 25.50
   });
@@ -437,7 +479,9 @@ describe("calculateRoomReceiptTotal", () => {
     const mockDb = {
       select: vi.fn().mockReturnValue({
         from: vi.fn().mockReturnValue({
-          where: vi.fn().mockReturnValue({ orderBy: vi.fn().mockResolvedValue([]) }),
+          where: vi
+            .fn()
+            .mockReturnValue({ orderBy: vi.fn().mockResolvedValue([]) }),
         }),
       }),
     };

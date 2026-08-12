@@ -12,10 +12,10 @@ export interface BuiltInTemplate {
   name: string;
   category: string;
   description: string;
-  fields: TemplateField[];
+  fields: Array<TemplateField>;
 }
 
-export const BUILT_IN_TEMPLATES: BuiltInTemplate[] = [
+export const BUILT_IN_TEMPLATES: Array<BuiltInTemplate> = [
   {
     name: "Paint",
     category: "paint",
@@ -51,7 +51,14 @@ export const BUILT_IN_TEMPLATES: BuiltInTemplate[] = [
         key: "style",
         label: "Style",
         type: "select",
-        options: ["Double Hung", "Casement", "Sliding", "Picture", "Awning", "Bay/Bow"],
+        options: [
+          "Double Hung",
+          "Casement",
+          "Sliding",
+          "Picture",
+          "Awning",
+          "Bay/Bow",
+        ],
       },
       { key: "width", label: "Width (inches)", type: "number" },
       { key: "height", label: "Height (inches)", type: "number" },
@@ -72,8 +79,18 @@ export const BUILT_IN_TEMPLATES: BuiltInTemplate[] = [
         required: true,
       },
       { key: "brand", label: "Brand", type: "text" },
-      { key: "amperage", label: "Amperage", type: "select", options: ["15A", "20A", "30A", "50A"] },
-      { key: "voltage", label: "Voltage", type: "select", options: ["120V", "240V"] },
+      {
+        key: "amperage",
+        label: "Amperage",
+        type: "select",
+        options: ["15A", "20A", "30A", "50A"],
+      },
+      {
+        key: "voltage",
+        label: "Voltage",
+        type: "select",
+        options: ["120V", "240V"],
+      },
       {
         key: "color",
         label: "Color",
@@ -92,7 +109,17 @@ export const BUILT_IN_TEMPLATES: BuiltInTemplate[] = [
         key: "type",
         label: "Type",
         type: "select",
-        options: ["Sofa", "Chair", "Table", "Desk", "Bed", "Dresser", "Shelf", "Cabinet", "Other"],
+        options: [
+          "Sofa",
+          "Chair",
+          "Table",
+          "Desk",
+          "Bed",
+          "Dresser",
+          "Shelf",
+          "Cabinet",
+          "Other",
+        ],
         required: true,
       },
       { key: "brand", label: "Brand", type: "text" },
@@ -129,7 +156,11 @@ export const BUILT_IN_TEMPLATES: BuiltInTemplate[] = [
         options: ["Disposable", "Washable", "HEPA", "Electrostatic"],
       },
       { key: "lastChanged", label: "Last Changed", type: "date" },
-      { key: "replacementIntervalDays", label: "Replacement Interval (days)", type: "number" },
+      {
+        key: "replacementIntervalDays",
+        label: "Replacement Interval (days)",
+        type: "number",
+      },
       { key: "nextChangeDue", label: "Next Change Due", type: "date" },
     ],
   },

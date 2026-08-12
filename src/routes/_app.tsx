@@ -1,4 +1,9 @@
-import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
+import {
+  Outlet,
+  createFileRoute,
+  redirect,
+  useRouterState,
+} from "@tanstack/react-router";
 import { useEffect } from "react";
 import { X } from "lucide-react";
 import { getHomeOverviewFn } from "@/server/home";
@@ -79,7 +84,11 @@ function AppLayout() {
             </button>
           </div>
           <div className="px-5 py-6">
-            <ConfigSidebar home={home} totalInvested={totalInvested} idPrefix="cfg-mobile" />
+            <ConfigSidebar
+              home={home}
+              totalInvested={totalInvested}
+              idPrefix="cfg-mobile"
+            />
           </div>
         </aside>
       </div>

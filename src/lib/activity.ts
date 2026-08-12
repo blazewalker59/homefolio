@@ -22,7 +22,7 @@ export type ActivityType =
   | "inspection"
   | "other";
 
-export const ACTIVITY_TYPES: ActivityType[] = [
+export const ACTIVITY_TYPES: Array<ActivityType> = [
   "maintenance",
   "purchase",
   "improvement",
@@ -80,7 +80,9 @@ export async function listActivities(
 ) {
   const db = await getDb();
 
-  const conditions: ReturnType<typeof eq>[] = [eq(activities.homeId, homeId)];
+  const conditions: Array<ReturnType<typeof eq>> = [
+    eq(activities.homeId, homeId),
+  ];
 
   if (filters?.type) {
     conditions.push(eq(activities.type, filters.type));
@@ -211,7 +213,9 @@ export async function logReceiptUploaded(params: {
   entityId?: string | null;
   createdBy: string;
 }) {
-  const amountStr = params.amount ? ` ($${parseFloat(params.amount).toFixed(2)})` : "";
+  const amountStr = params.amount
+    ? ` ($${parseFloat(params.amount).toFixed(2)})`
+    : "";
   const description = `Receipt uploaded: "${params.filename}"${amountStr}`;
 
   // Map document entity type to activity entity type

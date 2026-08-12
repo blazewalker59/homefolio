@@ -13,23 +13,25 @@ import { z } from "zod";
 import { getHome } from "@/lib/home";
 import {
   createFloor,
-  listFloors,
-  getFloor,
-  updateFloor,
-  reorderFloors,
   deleteFloor,
+  getFloor,
+  listFloors,
+  reorderFloors,
+  updateFloor,
 } from "@/lib/floor";
 import { requireSessionUser } from "@/lib/auth/session";
 
 /**
  * List all floors for the current user's home.
  */
-export const listFloorsFn = createServerFn({ method: "GET" }).handler(async () => {
-  const user = await requireSessionUser();
-  const home = await getHome(user.id);
-  if (!home) return [];
-  return listFloors(home.id);
-});
+export const listFloorsFn = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const user = await requireSessionUser();
+    const home = await getHome(user.id);
+    if (!home) return [];
+    return listFloors(home.id);
+  },
+);
 
 const createFloorSchema = z.object({
   name: z.string().min(1, "Floor name is required"),
@@ -89,7 +91,9 @@ export const reorderFloorsFn = createServerFn({ method: "POST" })
     const owned = new Set((await listFloors(home.id)).map((f) => f.id));
     const ids = data.orderedIds.filter((id) => owned.has(id));
     if (ids.length !== owned.size) {
-      throw new Error("Floor ordering must reference exactly this home's floors");
+      throw new Error(
+        "Floor ordering must reference exactly this home's floors",
+      );
     }
 
     await reorderFloors(ids);

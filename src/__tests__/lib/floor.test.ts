@@ -1,19 +1,19 @@
-import { describe, it, expect, vi, beforeEach } from "vite-plus/test";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createFloor,
-  listFloors,
-  getFloor,
-  updateFloor,
-  reorderFloors,
   deleteFloor,
+  getFloor,
+  listFloors,
+  reorderFloors,
+  updateFloor,
 } from "@/lib/floor";
+
+import { getDb } from "@/db/client";
 
 // Mock the db client module.
 vi.mock("@/db/client", () => ({
   getDb: vi.fn(),
 }));
-
-import { getDb } from "@/db/client";
 
 const mockGetDb = vi.mocked(getDb);
 
@@ -47,11 +47,17 @@ describe("createFloor", () => {
     const result = await createFloor("home-1", "Ground");
 
     expect(result).toEqual(created);
-    expect(valuesSpy).toHaveBeenCalledWith({ homeId: "home-1", name: "Ground", sortOrder: 2 });
+    expect(valuesSpy).toHaveBeenCalledWith({
+      homeId: "home-1",
+      name: "Ground",
+      sortOrder: 2,
+    });
   });
 
   it("trims the name and rejects blank names", async () => {
-    await expect(createFloor("home-1", "   ")).rejects.toThrow("Floor name is required");
+    await expect(createFloor("home-1", "   ")).rejects.toThrow(
+      "Floor name is required",
+    );
   });
 });
 
@@ -97,7 +103,12 @@ describe("updateFloor", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("renames a floor", async () => {
-    const updated = { id: "f1", homeId: "home-1", name: "Upstairs", sortOrder: 0 };
+    const updated = {
+      id: "f1",
+      homeId: "home-1",
+      name: "Upstairs",
+      sortOrder: 0,
+    };
     const setSpy = vi.fn().mockReturnValue({
       where: vi.fn().mockReturnValue({
         returning: vi.fn().mockResolvedValue([updated]),
@@ -108,11 +119,15 @@ describe("updateFloor", () => {
 
     const result = await updateFloor("f1", { name: "Upstairs" });
     expect(result).toEqual(updated);
-    expect(setSpy).toHaveBeenCalledWith(expect.objectContaining({ name: "Upstairs" }));
+    expect(setSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Upstairs" }),
+    );
   });
 
   it("rejects a blank rename", async () => {
-    await expect(updateFloor("f1", { name: "  " })).rejects.toThrow("Floor name is required");
+    await expect(updateFloor("f1", { name: "  " })).rejects.toThrow(
+      "Floor name is required",
+    );
   });
 });
 
@@ -128,9 +143,15 @@ describe("reorderFloors", () => {
     await reorderFloors(["a", "b", "c"]);
 
     expect(mockDb.update).toHaveBeenCalledTimes(3);
-    expect(setSpy).toHaveBeenCalledWith(expect.objectContaining({ sortOrder: 0 }));
-    expect(setSpy).toHaveBeenCalledWith(expect.objectContaining({ sortOrder: 1 }));
-    expect(setSpy).toHaveBeenCalledWith(expect.objectContaining({ sortOrder: 2 }));
+    expect(setSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ sortOrder: 0 }),
+    );
+    expect(setSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ sortOrder: 1 }),
+    );
+    expect(setSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ sortOrder: 2 }),
+    );
   });
 });
 
@@ -139,7 +160,9 @@ describe("deleteFloor", () => {
 
   it("deletes a floor", async () => {
     const mockDb = {
-      delete: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) }),
+      delete: vi
+        .fn()
+        .mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) }),
     };
     mockGetDb.mockResolvedValue(mockDb as any);
 

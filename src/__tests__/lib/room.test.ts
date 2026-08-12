@@ -1,12 +1,19 @@
-import { describe, it, expect, vi, beforeEach } from "vite-plus/test";
-import { createRoom, listRooms, getRoom, updateRoom, deleteRoom, canDeleteRoom } from "@/lib/room";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  canDeleteRoom,
+  createRoom,
+  deleteRoom,
+  getRoom,
+  listRooms,
+  updateRoom,
+} from "@/lib/room";
+
+import { getDb } from "@/db/client";
 
 // Mock the db client module.
 vi.mock("@/db/client", () => ({
   getDb: vi.fn(),
 }));
-
-import { getDb } from "@/db/client";
 
 const mockGetDb = vi.mocked(getDb);
 
@@ -42,9 +49,9 @@ describe("createRoom", () => {
   });
 
   it("throws on invalid category", async () => {
-    await expect(createRoom("home-456", "Weird Room", "invalid_category")).rejects.toThrow(
-      "Invalid room category: invalid_category",
-    );
+    await expect(
+      createRoom("home-456", "Weird Room", "invalid_category"),
+    ).rejects.toThrow("Invalid room category: invalid_category");
   });
 });
 
@@ -55,8 +62,20 @@ describe("listRooms", () => {
 
   it("returns rooms ordered by sortOrder then name", async () => {
     const mockRooms = [
-      { id: "room-1", homeId: "home-456", name: "Kitchen", category: "kitchen", sortOrder: 0 },
-      { id: "room-2", homeId: "home-456", name: "Bedroom", category: "bedroom", sortOrder: 1 },
+      {
+        id: "room-1",
+        homeId: "home-456",
+        name: "Kitchen",
+        category: "kitchen",
+        sortOrder: 0,
+      },
+      {
+        id: "room-2",
+        homeId: "home-456",
+        name: "Bedroom",
+        category: "bedroom",
+        sortOrder: 1,
+      },
     ];
 
     const mockDb = {
@@ -152,9 +171,9 @@ describe("updateRoom", () => {
   });
 
   it("throws on invalid category", async () => {
-    await expect(updateRoom("room-123", { category: "invalid" })).rejects.toThrow(
-      "Invalid room category: invalid",
-    );
+    await expect(
+      updateRoom("room-123", { category: "invalid" }),
+    ).rejects.toThrow("Invalid room category: invalid");
   });
 });
 

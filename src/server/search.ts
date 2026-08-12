@@ -30,7 +30,14 @@ export const searchFn = createServerFn({ method: "GET" })
     const user = await requireSessionUser();
     const home = await getHome(user.id);
     if (!home)
-      return { rooms: [], systems: [], items: [], documents: [], activities: [], total: 0 };
+      return {
+        rooms: [],
+        systems: [],
+        items: [],
+        documents: [],
+        activities: [],
+        total: 0,
+      };
 
     return searchHome(home.id, data.query);
   });

@@ -7,25 +7,25 @@
 
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import type { DocumentEntityType, DocumentType } from "@/lib/storage/types";
 import { getHome } from "@/lib/home";
 import {
+  calculateRoomReceiptTotal,
   createDocument,
+  deleteDocument,
+  getDocumentUrl,
   listDocuments,
   listDocumentsByHome,
-  getDocumentUrl,
-  deleteDocument,
   updateDocument,
-  calculateRoomReceiptTotal,
 } from "@/lib/document";
 import { listItemsByRoom } from "@/lib/item";
 import { requireSessionUser } from "@/lib/auth/session";
 import {
-  DOCUMENT_TYPES,
   DOCUMENT_ENTITY_TYPES,
+  DOCUMENT_TYPES,
   isValidDocumentType,
   isValidEntityType,
 } from "@/lib/storage/types";
-import type { DocumentType, DocumentEntityType } from "@/lib/storage/types";
 
 const uploadDocumentSchema = z.object({
   entityType: z.string().refine(isValidEntityType, {
@@ -55,7 +55,9 @@ export const uploadDocumentFn = createServerFn({ method: "POST" })
     const home = await getHome(user.id);
     if (!home) throw new Error("No home found for this user");
 
-    const fileContent = Uint8Array.from(atob(data.fileContent), (c) => c.charCodeAt(0));
+    const fileContent = Uint8Array.from(atob(data.fileContent), (c) =>
+      c.charCodeAt(0),
+    );
 
     const doc = await createDocument({
       homeId: home.id,
@@ -93,12 +95,14 @@ export const listDocumentsFn = createServerFn({ method: "GET" })
 /**
  * List all documents for the current user's home.
  */
-export const listHomeDocumentsFn = createServerFn({ method: "GET" }).handler(async () => {
-  const user = await requireSessionUser();
-  const home = await getHome(user.id);
-  if (!home) return [];
-  return listDocumentsByHome(home.id);
-});
+export const listHomeDocumentsFn = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const user = await requireSessionUser();
+    const home = await getHome(user.id);
+    if (!home) return [];
+    return listDocumentsByHome(home.id);
+  },
+);
 
 const getDocumentUrlSchema = z.object({
   documentId: z.string().uuid(),
@@ -131,8 +135,14 @@ export const deleteDocumentFn = createServerFn({ method: "POST" })
 
 const updateDocumentSchema = z.object({
   documentId: z.string().uuid(),
-  type: z.string().refine(isValidDocumentType, { message: "Invalid document type" }).optional(),
-  entityType: z.string().refine(isValidEntityType, { message: "Invalid entity type" }).optional(),
+  type: z
+    .string()
+    .refine(isValidDocumentType, { message: "Invalid document type" })
+    .optional(),
+  entityType: z
+    .string()
+    .refine(isValidEntityType, { message: "Invalid entity type" })
+    .optional(),
   entityId: z.string().uuid().optional(),
   notes: z.string().optional(),
   amount: z.string().nullable().optional(),
@@ -157,16 +167,20 @@ export const updateDocumentFn = createServerFn({ method: "POST" })
 /**
  * Get document types for UI dropdowns.
  */
-export const getDocumentTypesFn = createServerFn({ method: "GET" }).handler(async () => {
-  return DOCUMENT_TYPES;
-});
+export const getDocumentTypesFn = createServerFn({ method: "GET" }).handler(
+  async () => {
+    return DOCUMENT_TYPES;
+  },
+);
 
 /**
  * Get entity types for UI dropdowns.
  */
-export const getEntityTypesFn = createServerFn({ method: "GET" }).handler(async () => {
-  return DOCUMENT_ENTITY_TYPES;
-});
+export const getEntityTypesFn = createServerFn({ method: "GET" }).handler(
+  async () => {
+    return DOCUMENT_ENTITY_TYPES;
+  },
+);
 
 const roomInvestmentSchema = z.object({ roomId: z.string().uuid() });
 

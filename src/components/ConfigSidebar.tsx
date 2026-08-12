@@ -1,10 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import ThemeToggle from "./ThemeToggle";
 import type { InferSelectModel } from "drizzle-orm";
 import type { homes } from "@/db/schema";
 import { signOut, useAuth } from "@/lib/auth/hooks";
 import { updateHomeFn } from "@/server/home";
-import ThemeToggle from "./ThemeToggle";
 
 type Home = InferSelectModel<typeof homes>;
 
@@ -24,10 +24,15 @@ export default function ConfigSidebar({
   const [error, setError] = useState<string | null>(null);
 
   const stats: Array<{ kicker: string; value: string }> = [];
-  if (home.yearBuilt) stats.push({ kicker: "Year Built", value: String(home.yearBuilt) });
-  if (home.sqft) stats.push({ kicker: "Sq Ft", value: home.sqft.toLocaleString() });
+  if (home.yearBuilt)
+    stats.push({ kicker: "Year Built", value: String(home.yearBuilt) });
+  if (home.sqft)
+    stats.push({ kicker: "Sq Ft", value: home.sqft.toLocaleString() });
   if (home.bedCount || home.bathCount) {
-    stats.push({ kicker: "Layout", value: `${home.bedCount ?? 0} bd · ${home.bathCount ?? 0} ba` });
+    stats.push({
+      kicker: "Layout",
+      value: `${home.bedCount ?? 0} bd · ${home.bathCount ?? 0} ba`,
+    });
   }
 
   const displayName = user?.displayName || user?.name || "Signed in";
@@ -90,9 +95,13 @@ export default function ConfigSidebar({
             </span>
           )}
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-[var(--sea-ink)]">{displayName}</p>
+            <p className="truncate text-sm font-semibold text-[var(--sea-ink)]">
+              {displayName}
+            </p>
             {user?.email && (
-              <p className="truncate text-xs text-[var(--sea-ink-soft)]">{user.email}</p>
+              <p className="truncate text-xs text-[var(--sea-ink-soft)]">
+                {user.email}
+              </p>
             )}
           </div>
         </div>
@@ -118,7 +127,9 @@ export default function ConfigSidebar({
               {home.name || "My Home"}
             </h2>
             {home.address && (
-              <p className="mt-0.5 text-xs text-[var(--sea-ink-soft)]">{home.address}</p>
+              <p className="mt-0.5 text-xs text-[var(--sea-ink-soft)]">
+                {home.address}
+              </p>
             )}
 
             {stats.length > 0 && (
@@ -128,7 +139,9 @@ export default function ConfigSidebar({
                     <dt className="text-[0.58rem] uppercase tracking-[0.16em] text-[var(--sea-ink-soft)]">
                       {s.kicker}
                     </dt>
-                    <dd className="text-sm font-semibold text-[var(--sea-ink)]">{s.value}</dd>
+                    <dd className="text-sm font-semibold text-[var(--sea-ink)]">
+                      {s.value}
+                    </dd>
                   </div>
                 ))}
               </dl>
@@ -291,7 +304,9 @@ export default function ConfigSidebar({
           <span aria-hidden="true">🔍</span>
         </Link>
         <div className="mt-3 flex items-center justify-between px-2">
-          <span className="text-sm font-medium text-[var(--sea-ink-soft)]">Theme</span>
+          <span className="text-sm font-medium text-[var(--sea-ink-soft)]">
+            Theme
+          </span>
           <ThemeToggle />
         </div>
       </section>

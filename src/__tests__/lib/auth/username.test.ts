@@ -1,9 +1,8 @@
-import { describe, it, expect } from "vite-plus/test";
+import { describe, expect, it } from "vitest";
+import type { Database } from "@/db/client";
 import { deriveUsername } from "@/lib/auth/username";
-import type { NeonDatabase } from "drizzle-orm/neon-serverless";
-import type * as schema from "@/db/schema";
 
-type DB = NeonDatabase<typeof schema>;
+type DB = Database;
 
 /**
  * Build a fake Drizzle query chain whose terminal `.limit()` resolves to a

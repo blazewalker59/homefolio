@@ -4,7 +4,11 @@ Date: 2026-06-02
 
 ## Status
 
-Accepted
+Superseded by [ADR 0004](./0004-cloudflare-d1-and-bun-vite-toolchain.md).
+
+The project moved off Vite+ to Bun + Vite + ESLint + Prettier as part of the
+Cloudflare D1 migration. The reasoning below is retained as the record of why
+the toolchain was structured the way it was.
 
 ## Context
 

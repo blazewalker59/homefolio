@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll } from "vite-plus/test";
+import { afterAll, afterEach, beforeAll } from "vitest";
 import { cleanup } from "@testing-library/react";
 import { server } from "./msw/server";
 

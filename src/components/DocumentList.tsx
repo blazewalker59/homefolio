@@ -1,9 +1,13 @@
-import { useState, useEffect } from "react";
-import { listDocumentsFn, deleteDocumentFn, updateDocumentFn } from "@/server/document";
+import { useEffect, useState } from "react";
 import { DropdownMenu } from "./DropdownMenu";
 import type { DocumentEntityType, DocumentType } from "@/lib/storage/types";
 import type { documents } from "@/db/schema";
 import type { InferSelectModel } from "drizzle-orm";
+import {
+  deleteDocumentFn,
+  listDocumentsFn,
+  updateDocumentFn,
+} from "@/server/document";
 
 type Document = InferSelectModel<typeof documents>;
 
@@ -21,7 +25,7 @@ const DOCUMENT_TYPE_LABELS: Record<string, string> = {
   other: "Other",
 };
 
-const DOCUMENT_TYPE_OPTIONS: DocumentType[] = [
+const DOCUMENT_TYPE_OPTIONS: Array<DocumentType> = [
   "receipt",
   "image",
   "manual",
@@ -31,7 +35,7 @@ const DOCUMENT_TYPE_OPTIONS: DocumentType[] = [
 ];
 
 export function DocumentList({ entityType, entityId }: DocumentListProps) {
-  const [documents, setDocuments] = useState<Document[]>([]);
+  const [documents, setDocuments] = useState<Array<Document>>([]);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -45,7 +49,7 @@ export function DocumentList({ entityType, entityId }: DocumentListProps) {
       const docs = await listDocumentsFn({
         data: { entityType, entityId },
       });
-      setDocuments(docs as Document[]);
+      setDocuments(docs as Array<Document>);
     } catch (err) {
       console.error("Failed to load documents:", err);
     } finally {
@@ -93,7 +97,9 @@ export function DocumentList({ entityType, entityId }: DocumentListProps) {
           notes: editNotes || undefined,
         },
       });
-      setDocuments((prev) => prev.map((d) => (d.id === documentId ? { ...d, ...updated } : d)));
+      setDocuments((prev) =>
+        prev.map((d) => (d.id === documentId ? { ...d, ...updated } : d)),
+      );
       cancelEdit();
     } catch (err) {
       alert(err instanceof Error ? err.message : "Failed to update document");
@@ -103,7 +109,11 @@ export function DocumentList({ entityType, entityId }: DocumentListProps) {
   }
 
   if (loading) {
-    return <div className="text-sm text-[var(--sea-ink-soft)]">Loading documents...</div>;
+    return (
+      <div className="text-sm text-[var(--sea-ink-soft)]">
+        Loading documents...
+      </div>
+    );
   }
 
   if (documents.length === 0) {
@@ -171,21 +181,28 @@ export function DocumentList({ entityType, entityId }: DocumentListProps) {
           ) : (
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <div className="font-medium text-[var(--sea-ink)]">{doc.filename}</div>
+                <div className="font-medium text-[var(--sea-ink)]">
+                  {doc.filename}
+                </div>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
                   <span className="rounded bg-[var(--chip-bg)] px-2 py-0.5 text-xs text-[var(--sea-ink-soft)]">
                     {DOCUMENT_TYPE_LABELS[doc.type] || doc.type}
                   </span>
                   <span className="text-xs text-[var(--sea-ink-soft)]">
-                    {formatFileSize(doc.size)} • Uploaded {formatDate(doc.createdAt)}
+                    {formatFileSize(doc.size)} • Uploaded{" "}
+                    {formatDate(doc.createdAt)}
                   </span>
                 </div>
                 {doc.notes && (
-                  <div className="mt-2 text-xs text-[var(--sea-ink-soft)] italic">{doc.notes}</div>
+                  <div className="mt-2 text-xs text-[var(--sea-ink-soft)] italic">
+                    {doc.notes}
+                  </div>
                 )}
               </div>
               <DropdownMenu>
-                <DropdownMenu.Item onClick={() => startEdit(doc)}>Edit</DropdownMenu.Item>
+                <DropdownMenu.Item onClick={() => startEdit(doc)}>
+                  Edit
+                </DropdownMenu.Item>
                 <DropdownMenu.Item
                   onClick={() => handleDelete(doc.id)}
                   variant="danger"

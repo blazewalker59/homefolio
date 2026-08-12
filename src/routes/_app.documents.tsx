@@ -1,20 +1,20 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
+import type { documents } from "@/db/schema";
+import type { InferSelectModel } from "drizzle-orm";
+import type { DocumentEntityType, DocumentType } from "@/lib/storage/types";
 import { getHomeFn } from "@/server/home";
 import {
-  listHomeDocumentsFn,
   deleteDocumentFn,
-  updateDocumentFn,
   getDocumentUrlFn,
+  listHomeDocumentsFn,
+  updateDocumentFn,
 } from "@/server/document";
 import { listRoomsFn } from "@/server/room";
 import { listSystemsFn } from "@/server/system";
 import { listItemsFn } from "@/server/item";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import { DropdownMenu } from "@/components/DropdownMenu";
-import type { documents } from "@/db/schema";
-import type { InferSelectModel } from "drizzle-orm";
-import type { DocumentType, DocumentEntityType } from "@/lib/storage/types";
 
 type Document = InferSelectModel<typeof documents>;
 
@@ -27,7 +27,7 @@ const DOCUMENT_TYPE_LABELS: Record<string, string> = {
   other: "Other",
 };
 
-const DOCUMENT_TYPE_OPTIONS: DocumentType[] = [
+const DOCUMENT_TYPE_OPTIONS: Array<DocumentType> = [
   "receipt",
   "image",
   "manual",
@@ -53,7 +53,7 @@ export const Route = createFileRoute("/_app/documents")({
 
       return {
         home,
-        documents: docs as Document[],
+        documents: docs as Array<Document>,
         rooms: roomsList,
         systems: systemsList,
         items: itemsList,
@@ -69,7 +69,13 @@ export const Route = createFileRoute("/_app/documents")({
 });
 
 function DocumentsPage() {
-  const { home, documents: initialDocs, rooms, systems, items } = Route.useLoaderData();
+  const {
+    home,
+    documents: initialDocs,
+    rooms,
+    systems,
+    items,
+  } = Route.useLoaderData();
   const [documents, setDocuments] = useState(initialDocs);
   const [showUpload, setShowUpload] = useState(false);
   const [selectedEntity, setSelectedEntity] = useState<{
@@ -80,7 +86,8 @@ function DocumentsPage() {
   const [opening, setOpening] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [editType, setEditType] = useState<DocumentType>("other");
-  const [editEntityType, setEditEntityType] = useState<DocumentEntityType>("home");
+  const [editEntityType, setEditEntityType] =
+    useState<DocumentEntityType>("home");
   const [editEntityId, setEditEntityId] = useState("");
   const [editNotes, setEditNotes] = useState("");
   const [editAmount, setEditAmount] = useState("");
@@ -143,7 +150,9 @@ function DocumentsPage() {
           amount: editType === "receipt" ? editAmount || null : null,
         },
       });
-      setDocuments((prev) => prev.map((d) => (d.id === documentId ? { ...d, ...updated } : d)));
+      setDocuments((prev) =>
+        prev.map((d) => (d.id === documentId ? { ...d, ...updated } : d)),
+      );
       cancelEdit();
     } catch (err) {
       alert(err instanceof Error ? err.message : "Failed to update document");
@@ -155,7 +164,7 @@ function DocumentsPage() {
   function handleUploadComplete() {
     setShowUpload(false);
     setSelectedEntity(null);
-    listHomeDocumentsFn().then((docs) => setDocuments(docs as Document[]));
+    listHomeDocumentsFn().then((docs) => setDocuments(docs as Array<Document>));
   }
 
   function getEntityName(entityType: string, entityId: string): string {
@@ -194,7 +203,9 @@ function DocumentsPage() {
 
       {showUpload && (
         <section className="island-shell mt-8 rounded-2xl p-6">
-          <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">Upload Document</h2>
+          <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">
+            Upload Document
+          </h2>
 
           {!selectedEntity ? (
             <div className="space-y-4">
@@ -203,43 +214,65 @@ function DocumentsPage() {
               </p>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <button
-                  onClick={() => setSelectedEntity({ type: "home", id: home.id })}
+                  onClick={() =>
+                    setSelectedEntity({ type: "home", id: home.id })
+                  }
                   className="rounded-lg border border-[var(--line)] bg-[var(--surface-strong)] p-4 text-left transition hover:border-[var(--lagoon-deep)]"
                 >
                   <div className="font-medium text-[var(--sea-ink)]">Home</div>
-                  <div className="text-xs text-[var(--sea-ink-soft)]">General home documents</div>
+                  <div className="text-xs text-[var(--sea-ink-soft)]">
+                    General home documents
+                  </div>
                 </button>
 
                 {rooms.map((room) => (
                   <button
                     key={room.id}
-                    onClick={() => setSelectedEntity({ type: "room", id: room.id })}
+                    onClick={() =>
+                      setSelectedEntity({ type: "room", id: room.id })
+                    }
                     className="rounded-lg border border-[var(--line)] bg-[var(--surface-strong)] p-4 text-left transition hover:border-[var(--lagoon-deep)]"
                   >
-                    <div className="font-medium text-[var(--sea-ink)]">{room.name}</div>
-                    <div className="text-xs text-[var(--sea-ink-soft)]">Room</div>
+                    <div className="font-medium text-[var(--sea-ink)]">
+                      {room.name}
+                    </div>
+                    <div className="text-xs text-[var(--sea-ink-soft)]">
+                      Room
+                    </div>
                   </button>
                 ))}
 
                 {systems.map((system) => (
                   <button
                     key={system.id}
-                    onClick={() => setSelectedEntity({ type: "system", id: system.id })}
+                    onClick={() =>
+                      setSelectedEntity({ type: "system", id: system.id })
+                    }
                     className="rounded-lg border border-[var(--line)] bg-[var(--surface-strong)] p-4 text-left transition hover:border-[var(--lagoon-deep)]"
                   >
-                    <div className="font-medium text-[var(--sea-ink)]">{system.name}</div>
-                    <div className="text-xs text-[var(--sea-ink-soft)]">System</div>
+                    <div className="font-medium text-[var(--sea-ink)]">
+                      {system.name}
+                    </div>
+                    <div className="text-xs text-[var(--sea-ink-soft)]">
+                      System
+                    </div>
                   </button>
                 ))}
 
                 {items.map((item) => (
                   <button
                     key={item.id}
-                    onClick={() => setSelectedEntity({ type: "item", id: item.id })}
+                    onClick={() =>
+                      setSelectedEntity({ type: "item", id: item.id })
+                    }
                     className="rounded-lg border border-[var(--line)] bg-[var(--surface-strong)] p-4 text-left transition hover:border-[var(--lagoon-deep)]"
                   >
-                    <div className="font-medium text-[var(--sea-ink)]">{item.name}</div>
-                    <div className="text-xs text-[var(--sea-ink-soft)]">Item</div>
+                    <div className="font-medium text-[var(--sea-ink)]">
+                      {item.name}
+                    </div>
+                    <div className="text-xs text-[var(--sea-ink-soft)]">
+                      Item
+                    </div>
                   </button>
                 ))}
               </div>
@@ -283,7 +316,9 @@ function DocumentsPage() {
       )}
 
       <section className="mt-8">
-        <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">All Documents</h2>
+        <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">
+          All Documents
+        </h2>
 
         {documents.length === 0 ? (
           <div className="island-shell rounded-2xl p-8 text-center">
@@ -307,7 +342,9 @@ function DocumentsPage() {
                         </label>
                         <select
                           value={editType}
-                          onChange={(e) => setEditType(e.target.value as DocumentType)}
+                          onChange={(e) =>
+                            setEditType(e.target.value as DocumentType)
+                          }
                           className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface-strong)] px-3 py-2 text-sm text-[var(--sea-ink)]"
                         >
                           {DOCUMENT_TYPE_OPTIONS.map((t) => (
@@ -325,7 +362,8 @@ function DocumentsPage() {
                           <select
                             value={editEntityType}
                             onChange={(e) => {
-                              const newType = e.target.value as DocumentEntityType;
+                              const newType = e.target
+                                .value as DocumentEntityType;
                               setEditEntityType(newType);
                               if (newType === "home") setEditEntityId(home.id);
                             }}
@@ -435,7 +473,8 @@ function DocumentsPage() {
                           {getEntityName(doc.entityType, doc.entityId)}
                         </span>
                         <span className="text-xs text-[var(--sea-ink-soft)]">
-                          {formatFileSize(doc.size)} • Uploaded {formatDate(doc.createdAt)}
+                          {formatFileSize(doc.size)} • Uploaded{" "}
+                          {formatDate(doc.createdAt)}
                         </span>
                       </div>
                       {doc.notes && (
@@ -445,7 +484,9 @@ function DocumentsPage() {
                       )}
                     </div>
                     <DropdownMenu>
-                      <DropdownMenu.Item onClick={() => startEdit(doc)}>Edit</DropdownMenu.Item>
+                      <DropdownMenu.Item onClick={() => startEdit(doc)}>
+                        Edit
+                      </DropdownMenu.Item>
                       <DropdownMenu.Item
                         onClick={() => handleDelete(doc.id)}
                         variant="danger"

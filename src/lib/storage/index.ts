@@ -5,9 +5,9 @@
  * In Cloudflare Workers, the R2 binding is passed via the environment.
  */
 
+import { R2StorageProvider } from "./r2";
 import type { R2Bucket } from "@cloudflare/workers-types";
 import type { StorageProvider } from "./types";
-import { R2StorageProvider } from "./r2";
 
 // Keep the provider on globalThis rather than a module-local `let`. Under
 // Vite's dev SSR, this module can be instantiated more than once (e.g. the
@@ -56,7 +56,9 @@ export function setStorageProvider(provider: StorageProvider): void {
 export function getStorageProvider(): StorageProvider {
   const g = globalThis as StorageGlobal;
   if (!g[STORAGE_KEY]) {
-    throw new Error("Storage provider not initialized. Call initStorageProvider() first.");
+    throw new Error(
+      "Storage provider not initialized. Call initStorageProvider() first.",
+    );
   }
   return g[STORAGE_KEY]!;
 }
@@ -79,7 +81,9 @@ export async function ensureStorageProvider(): Promise<StorageProvider> {
     return g[STORAGE_KEY]!;
   }
 
-  throw new Error("Storage provider not initialized. Call initStorageProvider() first.");
+  throw new Error(
+    "Storage provider not initialized. Call initStorageProvider() first.",
+  );
 }
 
 /**

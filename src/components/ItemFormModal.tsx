@@ -5,7 +5,7 @@ import type { InferSelectModel } from "drizzle-orm";
 type Template = InferSelectModel<typeof itemTemplates>;
 
 interface ItemFormModalProps {
-  templates: Template[];
+  templates: Array<Template>;
   title?: string;
   defaultRoomId?: string;
   defaultSystemUnitId?: string;
@@ -54,10 +54,14 @@ export function ItemFormModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-6 shadow-lg">
-        <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">{title}</h2>
+        <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">
+          {title}
+        </h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-2 block text-sm font-medium text-[var(--sea-ink)]">Template</label>
+            <label className="mb-2 block text-sm font-medium text-[var(--sea-ink)]">
+              Template
+            </label>
             <select
               value={templateId}
               onChange={(e) => setTemplateId(e.target.value)}
@@ -89,7 +93,9 @@ export function ItemFormModal({
             <div key={field.key}>
               <label className="mb-2 block text-sm font-medium text-[var(--sea-ink)]">
                 {field.label}
-                {field.required && <span className="text-[var(--danger-fg)]"> *</span>}
+                {field.required && (
+                  <span className="text-[var(--danger-fg)]"> *</span>
+                )}
               </label>
               {field.type === "select" ? (
                 <select
@@ -108,19 +114,27 @@ export function ItemFormModal({
                 <input
                   type="checkbox"
                   checked={(fields[field.key] as boolean) ?? false}
-                  onChange={(e) => handleFieldChange(field.key, e.target.checked)}
+                  onChange={(e) =>
+                    handleFieldChange(field.key, e.target.checked)
+                  }
                   className="rounded"
                 />
               ) : (
                 <input
                   type={
-                    field.type === "number" ? "number" : field.type === "date" ? "date" : "text"
+                    field.type === "number"
+                      ? "number"
+                      : field.type === "date"
+                        ? "date"
+                        : "text"
                   }
                   value={(fields[field.key] as string) ?? ""}
                   onChange={(e) =>
                     handleFieldChange(
                       field.key,
-                      field.type === "number" ? Number(e.target.value) : e.target.value,
+                      field.type === "number"
+                        ? Number(e.target.value)
+                        : e.target.value,
                     )
                   }
                   className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface-strong)] px-4 py-2.5 text-sm"

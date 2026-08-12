@@ -9,9 +9,9 @@
  */
 
 import { and, eq, isNull, or } from "drizzle-orm";
-import { getDb } from "@/db/client";
-import { items, itemTemplates, rooms } from "@/db/schema";
 import type { TemplateField } from "@/db/schema";
+import { getDb } from "@/db/client";
+import { itemTemplates, items, rooms } from "@/db/schema";
 import { logItemCreated, logItemMoved } from "@/lib/activity";
 
 /**
@@ -25,7 +25,7 @@ export async function seedBuiltInTemplates(
     name: string;
     category: string;
     description: string;
-    fields: TemplateField[];
+    fields: Array<TemplateField>;
   }>,
 ) {
   const db = await getDb();
@@ -89,7 +89,9 @@ export async function listCustomTemplates(homeId: string) {
   return db
     .select()
     .from(itemTemplates)
-    .where(and(eq(itemTemplates.homeId, homeId), eq(itemTemplates.isBuiltIn, false)))
+    .where(
+      and(eq(itemTemplates.homeId, homeId), eq(itemTemplates.isBuiltIn, false)),
+    )
     .orderBy(itemTemplates.name);
 }
 
@@ -101,7 +103,7 @@ export async function createCustomTemplate(params: {
   name: string;
   category: string;
   description?: string;
-  fields: TemplateField[];
+  fields: Array<TemplateField>;
 }) {
   const db = await getDb();
   const [created] = await db
@@ -129,14 +131,16 @@ export async function updateCustomTemplate(
     name?: string;
     category?: string;
     description?: string | null;
-    fields?: TemplateField[];
+    fields?: Array<TemplateField>;
   },
 ) {
   const db = await getDb();
   const [updated] = await db
     .update(itemTemplates)
     .set({ ...updates, updatedAt: new Date() })
-    .where(and(eq(itemTemplates.id, templateId), eq(itemTemplates.isBuiltIn, false)))
+    .where(
+      and(eq(itemTemplates.id, templateId), eq(itemTemplates.isBuiltIn, false)),
+    )
     .returning();
   return updated;
 }
@@ -158,7 +162,10 @@ export async function canDeleteCustomTemplate(
     .limit(1);
 
   if (itemsUsingTemplate.length > 0) {
-    return { canDelete: false, reason: "Cannot delete template: items are using it" };
+    return {
+      canDelete: false,
+      reason: "Cannot delete template: items are using it",
+    };
   }
   return { canDelete: true };
 }
@@ -178,7 +185,9 @@ export async function deleteCustomTemplate(templateId: string): Promise<void> {
   const db = await getDb();
   await db
     .delete(itemTemplates)
-    .where(and(eq(itemTemplates.id, templateId), eq(itemTemplates.isBuiltIn, false)));
+    .where(
+      and(eq(itemTemplates.id, templateId), eq(itemTemplates.isBuiltIn, false)),
+    );
 }
 
 /**
@@ -313,7 +322,11 @@ export async function updateItem(
  *
  * Records the move as an activity entry when createdBy is provided.
  */
-export async function moveItem(itemId: string, newRoomId: string | null, createdBy?: string) {
+export async function moveItem(
+  itemId: string,
+  newRoomId: string | null,
+  createdBy?: string,
+) {
   const db = await getDb();
 
   const item = await db.query.items.findFirst({

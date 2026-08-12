@@ -12,14 +12,17 @@
 
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { systems, systemUnits } from "@/db/schema";
+import { systemUnits, systems } from "@/db/schema";
 
 /**
  * Create a new system in the given home.
  */
 export async function createSystem(homeId: string, name: string) {
   const db = await getDb();
-  const [created] = await db.insert(systems).values({ homeId, name, sortOrder: 0 }).returning();
+  const [created] = await db
+    .insert(systems)
+    .values({ homeId, name, sortOrder: 0 })
+    .returning();
   return created;
 }
 

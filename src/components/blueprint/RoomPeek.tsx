@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react";
 import { ChevronDown, ExternalLink, Package, X } from "lucide-react";
+import type { InferSelectModel } from "drizzle-orm";
+import type {
+  TemplateField,
+  itemTemplates,
+  items as itemsTable,
+} from "@/db/schema";
 import { listItemsByRoomFn } from "@/server/item";
 import { getRoomInvestmentFn } from "@/server/document";
 import { getRoomCategory } from "@/lib/room-categories";
-import type { InferSelectModel } from "drizzle-orm";
-import type { items as itemsTable, itemTemplates, TemplateField } from "@/db/schema";
 
 type Template = InferSelectModel<typeof itemTemplates>;
 type Item = InferSelectModel<typeof itemsTable> & { template?: Template };
@@ -33,7 +37,7 @@ export function RoomPeek({
   onClose: () => void;
   onManage: () => void;
 }) {
-  const [items, setItems] = useState<Item[] | null>(null);
+  const [items, setItems] = useState<Array<Item> | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [invested, setInvested] = useState<number | null>(null);
 
@@ -44,7 +48,7 @@ export function RoomPeek({
     setInvested(null);
     listItemsByRoomFn({ data: { roomId } })
       .then((rows) => {
-        if (!cancelled) setItems(rows as Item[]);
+        if (!cancelled) setItems(rows as Array<Item>);
       })
       .catch(() => {
         if (!cancelled) setItems([]);
@@ -64,7 +68,10 @@ export function RoomPeek({
   const investedLabel =
     invested === null
       ? null
-      : invested.toLocaleString(undefined, { style: "currency", currency: "USD" });
+      : invested.toLocaleString(undefined, {
+          style: "currency",
+          currency: "USD",
+        });
 
   // Close on Escape.
   useEffect(() => {
@@ -92,7 +99,11 @@ export function RoomPeek({
             <h2 className="truncate font-serif text-xl font-bold text-[var(--sea-ink)]">
               {roomName}
             </h2>
-            {categoryLabel && <p className="text-xs text-[var(--sea-ink-soft)]">{categoryLabel}</p>}
+            {categoryLabel && (
+              <p className="text-xs text-[var(--sea-ink-soft)]">
+                {categoryLabel}
+              </p>
+            )}
           </div>
           <button
             type="button"
@@ -114,14 +125,20 @@ export function RoomPeek({
           </div>
 
           <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-[var(--sea-ink-soft)]">
-            <Package className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <Package
+              className="h-3.5 w-3.5"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
             Inventory
           </p>
 
           {items === null ? (
             <p className="text-sm text-[var(--sea-ink-soft)]">Loading…</p>
           ) : items.length === 0 ? (
-            <p className="text-sm text-[var(--sea-ink-soft)]">No items in this room yet.</p>
+            <p className="text-sm text-[var(--sea-ink-soft)]">
+              No items in this room yet.
+            </p>
           ) : (
             <ul className="space-y-1.5">
               {items.map((item) => {
@@ -139,7 +156,9 @@ export function RoomPeek({
                       aria-expanded={expanded}
                       className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left transition hover:bg-[var(--lagoon-deep)]/10"
                     >
-                      <span className="truncate text-sm text-[var(--sea-ink)]">{item.name}</span>
+                      <span className="truncate text-sm text-[var(--sea-ink)]">
+                        {item.name}
+                      </span>
                       <span className="flex shrink-0 items-center gap-2">
                         {item.template && (
                           <span className="text-xs text-[var(--sea-ink-soft)]">
@@ -160,25 +179,33 @@ export function RoomPeek({
                       <dl className="space-y-1.5 border-t border-[var(--line)] px-3 py-2.5">
                         {item.template?.name && (
                           <div className="flex justify-between gap-3">
-                            <dt className="text-xs text-[var(--sea-ink-soft)]">Type</dt>
+                            <dt className="text-xs text-[var(--sea-ink-soft)]">
+                              Type
+                            </dt>
                             <dd className="text-right text-xs font-medium text-[var(--sea-ink)]">
                               {item.template.name}
                             </dd>
                           </div>
                         )}
                         {templateFields.map((field) => (
-                          <div key={field.key} className="flex justify-between gap-3">
-                            <dt className="text-xs text-[var(--sea-ink-soft)]">{field.label}</dt>
+                          <div
+                            key={field.key}
+                            className="flex justify-between gap-3"
+                          >
+                            <dt className="text-xs text-[var(--sea-ink-soft)]">
+                              {field.label}
+                            </dt>
                             <dd className="text-right text-xs font-medium text-[var(--sea-ink)]">
                               {formatValue(field, fields[field.key])}
                             </dd>
                           </div>
                         ))}
-                        {templateFields.length === 0 && !item.template?.name && (
-                          <p className="text-xs text-[var(--sea-ink-soft)]">
-                            No additional details.
-                          </p>
-                        )}
+                        {templateFields.length === 0 &&
+                          !item.template?.name && (
+                            <p className="text-xs text-[var(--sea-ink-soft)]">
+                              No additional details.
+                            </p>
+                          )}
                       </dl>
                     )}
                   </li>
@@ -195,7 +222,11 @@ export function RoomPeek({
             className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--lagoon-deep)] transition hover:underline"
           >
             Manage in Rooms
-            <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <ExternalLink
+              className="h-3.5 w-3.5"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
           </button>
         </div>
       </aside>

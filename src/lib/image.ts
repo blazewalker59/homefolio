@@ -4,7 +4,12 @@
  * Notably this excludes HEIC/HEIF (iPhone's default), which most browsers
  * can't display.
  */
-const SUPPORTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+const SUPPORTED_IMAGE_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/gif",
+  "image/webp",
+];
 const SUPPORTED_IMAGE_EXT = /\.(jpe?g|png|gif|webp)$/i;
 
 export const UNSUPPORTED_IMAGE_MESSAGE =
@@ -22,7 +27,10 @@ export function isSupportedWebImage(file: File): boolean {
  * web-image check on otherwise free-form uploads (e.g. documents).
  */
 export function looksLikeImage(file: File): boolean {
-  return file.type.startsWith("image/") || /\.(heic|heif|bmp|tiff?|avif|svg)$/i.test(file.name);
+  return (
+    file.type.startsWith("image/") ||
+    /\.(heic|heif|bmp|tiff?|avif|svg)$/i.test(file.name)
+  );
 }
 
 /**
@@ -42,10 +50,16 @@ export async function optimizeImage(
   const quality = opts.quality ?? 0.82;
 
   if (file.type === "image/gif") return file;
-  if (typeof createImageBitmap !== "function" || typeof document === "undefined") return file;
+  if (
+    typeof createImageBitmap !== "function" ||
+    typeof document === "undefined"
+  )
+    return file;
 
   try {
-    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const bitmap = await createImageBitmap(file, {
+      imageOrientation: "from-image",
+    });
     const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
     const width = Math.max(1, Math.round(bitmap.width * scale));
     const height = Math.max(1, Math.round(bitmap.height * scale));

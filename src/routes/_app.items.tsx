@@ -1,16 +1,16 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { Link, createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
-import {
-  listItemsFn,
-  createItemFn,
-  updateItemFn,
-  moveItemFn,
-  deleteItemFn,
-  getItemsPageFn,
-} from "@/server/item";
-import { DropdownMenu } from "@/components/DropdownMenu";
 import type { itemTemplates, items, rooms, systemUnits } from "@/db/schema";
 import type { InferSelectModel } from "drizzle-orm";
+import {
+  createItemFn,
+  deleteItemFn,
+  getItemsPageFn,
+  listItemsFn,
+  moveItemFn,
+  updateItemFn,
+} from "@/server/item";
+import { DropdownMenu } from "@/components/DropdownMenu";
 
 type Template = InferSelectModel<typeof itemTemplates>;
 type Item = InferSelectModel<typeof items> & {
@@ -25,7 +25,7 @@ export const Route = createFileRoute("/_app/items")({
   loader: async () => {
     try {
       const { templates, items, rooms, systemUnits } = await getItemsPageFn();
-      return { templates, items: items as Item[], rooms, systemUnits };
+      return { templates, items: items as Array<Item>, rooms, systemUnits };
     } catch (err) {
       if (err instanceof Error && err.message === "Not authenticated") {
         throw redirect({ to: "/sign-in" });
@@ -37,7 +37,12 @@ export const Route = createFileRoute("/_app/items")({
 });
 
 function ItemsPage() {
-  const { templates, items: initialItems, rooms: roomsList, systemUnits } = Route.useLoaderData();
+  const {
+    templates,
+    items: initialItems,
+    rooms: roomsList,
+    systemUnits,
+  } = Route.useLoaderData();
 
   const [items, setItems] = useState(initialItems);
   const [showCreate, setShowCreate] = useState(false);
@@ -50,7 +55,7 @@ function ItemsPage() {
   // Get unique categories from items
   const categories = Array.from(
     new Set(items.map((item) => item.template?.category).filter(Boolean)),
-  ).sort() as string[];
+  ).sort() as Array<string>;
 
   // Filter items by category
   const filteredItems = categoryFilter
@@ -95,7 +100,7 @@ function ItemsPage() {
       await updateItemFn({ data: { itemId, ...data } });
       // Refresh items list.
       const allItems = await listItemsFn();
-      setItems(allItems as Item[]);
+      setItems(allItems as Array<Item>);
       setEditingItem(null);
     } catch (err) {
       alert(err instanceof Error ? err.message : "Failed to update item");
@@ -110,7 +115,7 @@ function ItemsPage() {
       await moveItemFn({ data: { itemId, roomId } });
       // Refresh items list.
       const allItems = await listItemsFn();
-      setItems(allItems as Item[]);
+      setItems(allItems as Array<Item>);
       setMovingItem(null);
     } catch (err) {
       alert(err instanceof Error ? err.message : "Failed to move item");
@@ -126,7 +131,9 @@ function ItemsPage() {
       await deleteItemFn({ data: { itemId } });
       setItems((prev) => prev.filter((i) => i.id !== itemId));
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : "Failed to delete item");
+      setDeleteError(
+        err instanceof Error ? err.message : "Failed to delete item",
+      );
     } finally {
       setPending(false);
     }
@@ -137,7 +144,9 @@ function ItemsPage() {
       <header className="rise-in mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-[var(--line)] pb-4">
         <div>
           <p className="island-kicker mb-1">The catalogue</p>
-          <h1 className="font-serif text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">Items</h1>
+          <h1 className="font-serif text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">
+            Items
+          </h1>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
@@ -158,7 +167,10 @@ function ItemsPage() {
       {deleteError && (
         <div className="mt-6 rounded-lg border border-[var(--danger-border)] bg-[var(--danger-bg)] px-4 py-3 text-sm text-[var(--danger-fg)]">
           {deleteError}
-          <button onClick={() => setDeleteError(null)} className="ml-2 font-semibold underline">
+          <button
+            onClick={() => setDeleteError(null)}
+            className="ml-2 font-semibold underline"
+          >
             Dismiss
           </button>
         </div>
@@ -167,7 +179,9 @@ function ItemsPage() {
       {categories.length > 0 && (
         <section className="mt-8">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-medium text-[var(--sea-ink-soft)]">Filter by type:</span>
+            <span className="text-sm font-medium text-[var(--sea-ink-soft)]">
+              Filter by type:
+            </span>
             <button
               onClick={() => setCategoryFilter("")}
               className={`rounded-sm px-3 py-1.5 text-xs font-medium transition ${
@@ -179,7 +193,9 @@ function ItemsPage() {
               All ({items.length})
             </button>
             {categories.map((category) => {
-              const count = items.filter((item) => item.template?.category === category).length;
+              const count = items.filter(
+                (item) => item.template?.category === category,
+              ).length;
               return (
                 <button
                   key={category}
@@ -273,8 +289,12 @@ function ItemCard({
     <article className="island-shell feature-card rise-in relative rounded-2xl p-5">
       <div className="mb-3 flex items-start justify-between">
         <div>
-          <h2 className="text-lg font-semibold text-[var(--sea-ink)]">{item.name}</h2>
-          <p className="text-xs text-[var(--sea-ink-soft)]">{item.template?.name}</p>
+          <h2 className="text-lg font-semibold text-[var(--sea-ink)]">
+            {item.name}
+          </h2>
+          <p className="text-xs text-[var(--sea-ink-soft)]">
+            {item.template?.name}
+          </p>
         </div>
         <DropdownMenu>
           <DropdownMenu.Item onClick={onEdit} disabled={pending}>
@@ -283,7 +303,11 @@ function ItemCard({
           <DropdownMenu.Item onClick={onMove} disabled={pending}>
             Move
           </DropdownMenu.Item>
-          <DropdownMenu.Item onClick={onDelete} variant="danger" disabled={pending}>
+          <DropdownMenu.Item
+            onClick={onDelete}
+            variant="danger"
+            disabled={pending}
+          >
             Delete
           </DropdownMenu.Item>
         </DropdownMenu>
@@ -296,7 +320,8 @@ function ItemCard({
       )}
       {item.systemUnit && (
         <p className="mb-2 text-xs text-[var(--sea-ink-soft)]">
-          System Unit: <span className="font-medium">{item.systemUnit.name}</span>
+          System Unit:{" "}
+          <span className="font-medium">{item.systemUnit.name}</span>
         </p>
       )}
       {item.template?.category && (
@@ -316,9 +341,9 @@ function CreateItemModal({
   onCancel,
   pending,
 }: {
-  templates: Template[];
-  rooms: Room[];
-  systemUnits: SystemUnit[];
+  templates: Array<Template>;
+  rooms: Array<Room>;
+  systemUnits: Array<SystemUnit>;
   onSubmit: (data: {
     templateId: string;
     name: string;
@@ -356,10 +381,14 @@ function CreateItemModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-6 shadow-lg">
-        <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">Add Item</h2>
+        <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">
+          Add Item
+        </h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-2 block text-sm font-medium text-[var(--sea-ink)]">Template</label>
+            <label className="mb-2 block text-sm font-medium text-[var(--sea-ink)]">
+              Template
+            </label>
             <select
               value={templateId}
               onChange={(e) => setTemplateId(e.target.value)}
@@ -427,7 +456,9 @@ function CreateItemModal({
             <div key={field.key}>
               <label className="mb-2 block text-sm font-medium text-[var(--sea-ink)]">
                 {field.label}
-                {field.required && <span className="text-[var(--danger-fg)]"> *</span>}
+                {field.required && (
+                  <span className="text-[var(--danger-fg)]"> *</span>
+                )}
               </label>
               {field.type === "select" ? (
                 <select
@@ -446,19 +477,27 @@ function CreateItemModal({
                 <input
                   type="checkbox"
                   checked={(fields[field.key] as boolean) ?? false}
-                  onChange={(e) => handleFieldChange(field.key, e.target.checked)}
+                  onChange={(e) =>
+                    handleFieldChange(field.key, e.target.checked)
+                  }
                   className="rounded"
                 />
               ) : (
                 <input
                   type={
-                    field.type === "number" ? "number" : field.type === "date" ? "date" : "text"
+                    field.type === "number"
+                      ? "number"
+                      : field.type === "date"
+                        ? "date"
+                        : "text"
                   }
                   value={(fields[field.key] as string) ?? ""}
                   onChange={(e) =>
                     handleFieldChange(
                       field.key,
-                      field.type === "number" ? Number(e.target.value) : e.target.value,
+                      field.type === "number"
+                        ? Number(e.target.value)
+                        : e.target.value,
                     )
                   }
                   className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface-strong)] px-4 py-2.5 text-sm"
@@ -499,8 +538,8 @@ function EditItemModal({
   pending,
 }: {
   item: Item;
-  rooms: Room[];
-  systemUnits: SystemUnit[];
+  rooms: Array<Room>;
+  systemUnits: Array<SystemUnit>;
   onSubmit: (data: {
     name?: string;
     roomId?: string | null;
@@ -532,7 +571,9 @@ function EditItemModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-6 shadow-lg">
-        <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">Edit Item</h2>
+        <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">
+          Edit Item
+        </h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="mb-2 block text-sm font-medium text-[var(--sea-ink)]">
@@ -605,19 +646,27 @@ function EditItemModal({
                 <input
                   type="checkbox"
                   checked={(fields[field.key] as boolean) ?? false}
-                  onChange={(e) => handleFieldChange(field.key, e.target.checked)}
+                  onChange={(e) =>
+                    handleFieldChange(field.key, e.target.checked)
+                  }
                   className="rounded"
                 />
               ) : (
                 <input
                   type={
-                    field.type === "number" ? "number" : field.type === "date" ? "date" : "text"
+                    field.type === "number"
+                      ? "number"
+                      : field.type === "date"
+                        ? "date"
+                        : "text"
                   }
                   value={(fields[field.key] as string) ?? ""}
                   onChange={(e) =>
                     handleFieldChange(
                       field.key,
-                      field.type === "number" ? Number(e.target.value) : e.target.value,
+                      field.type === "number"
+                        ? Number(e.target.value)
+                        : e.target.value,
                     )
                   }
                   className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface-strong)] px-4 py-2.5 text-sm"
@@ -657,7 +706,7 @@ function MoveItemModal({
   pending,
 }: {
   item: Item;
-  rooms: Room[];
+  rooms: Array<Room>;
   onSubmit: (roomId: string | null) => void;
   onCancel: () => void;
   pending: boolean;
@@ -672,13 +721,17 @@ function MoveItemModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="w-full max-w-md rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-6 shadow-lg">
-        <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">Move Item</h2>
+        <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">
+          Move Item
+        </h2>
         <p className="mb-4 text-sm text-[var(--sea-ink-soft)]">
           Move <strong>{item.name}</strong> to a different room.
         </p>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-2 block text-sm font-medium text-[var(--sea-ink)]">Room</label>
+            <label className="mb-2 block text-sm font-medium text-[var(--sea-ink)]">
+              Room
+            </label>
             <select
               value={roomId}
               onChange={(e) => setRoomId(e.target.value)}

@@ -1,5 +1,13 @@
-import { describe, it, expect, vi, beforeEach } from "vite-plus/test";
-import { getOrCreateHome, getHome, updateHome, calculateTotalInvested } from "@/lib/home";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  calculateTotalInvested,
+  getHome,
+  getOrCreateHome,
+  updateHome,
+} from "@/lib/home";
+
+import { getDb } from "@/db/client";
+import { calculateReceiptTotal } from "@/lib/document";
 
 // Mock the db client module.
 vi.mock("@/db/client", () => ({
@@ -10,9 +18,6 @@ vi.mock("@/db/client", () => ({
 vi.mock("@/lib/document", () => ({
   calculateReceiptTotal: vi.fn(),
 }));
-
-import { getDb } from "@/db/client";
-import { calculateReceiptTotal } from "@/lib/document";
 
 const mockGetDb = vi.mocked(getDb);
 

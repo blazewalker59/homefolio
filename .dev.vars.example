@@ -1,12 +1,17 @@
-# Local Cloudflare Workers env for `wrangler dev`.
+# Local Cloudflare Workers env for `bun run dev`.
 #
-# `wrangler dev` does NOT read `.env.local` (that's the Vite/Node convention).
-# It reads `.dev.vars` instead. Copy this file to `.dev.vars` and fill in the
-# same values you put in `.env.local` so `vp dev` and `wrangler dev` behave
-# identically. `.dev.vars` is gitignored.
+# The dev server now runs inside workerd (@cloudflare/vite-plugin), so it reads
+# `.dev.vars` — the Workers convention — not `.env.local`. Copy this file to
+# `.dev.vars` and fill in the values. `.dev.vars` is gitignored.
+#
+# There is no DATABASE_URL any more. The database is a D1 *binding* declared in
+# wrangler.jsonc, and miniflare provisions a local copy of it automatically;
+# seed it with `bun run db:migrate:local`. The R2 DOCUMENTS_BUCKET binding
+# works the same way.
+#
+# BETTER_AUTH_URL has a default in wrangler.jsonc (`http://localhost:3000`) and
+# only needs setting here if you serve dev on a different origin.
 
-DATABASE_URL=postgresql://<user>:<password>@<project>-pooler.<region>.aws.neon.tech/<db>?sslmode=require
 BETTER_AUTH_SECRET=
-BETTER_AUTH_URL=http://localhost:8787
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=

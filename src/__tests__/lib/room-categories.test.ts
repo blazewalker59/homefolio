@@ -1,5 +1,9 @@
-import { describe, it, expect } from "vite-plus/test";
-import { ROOM_CATEGORIES, getRoomCategory, isValidRoomCategory } from "@/lib/room-categories";
+import { describe, expect, it } from "vitest";
+import {
+  ROOM_CATEGORIES,
+  getRoomCategory,
+  isValidRoomCategory,
+} from "@/lib/room-categories";
 
 describe("ROOM_CATEGORIES", () => {
   it("has bedroom category", () => {

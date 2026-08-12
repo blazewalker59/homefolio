@@ -8,67 +8,80 @@ systems, items, documents, maintenance, and a running activity log. See
 ## Stack
 
 - **App:** TanStack Start (React 19) PWA
-- **Toolchain:** [Vite+](https://viteplus.dev) (`vp`) — Vite, Vitest, Oxlint, Oxfmt
-- **Database:** Neon serverless Postgres + Drizzle ORM
+- **Toolchain:** Bun, Vite, Vitest, ESLint, Prettier
+- **Database:** Cloudflare D1 (SQLite) + Drizzle ORM
+- **Storage:** Cloudflare R2 (documents)
 - **Auth:** Better Auth (Google OAuth)
-- **Deploy:** Cloudflare Workers (Nitro `cloudflare-module` preset)
+- **Deploy:** Cloudflare Workers via `@cloudflare/vite-plugin`
 
-Install the Vite+ CLI once: `curl -fsSL https://vite.plus | bash`.
+Everything runs on Cloudflare. The dev server runs the app inside `workerd`
+against the real [`wrangler.jsonc`](./wrangler.jsonc), so local dev gets a
+genuine (miniflare-backed) D1 database and R2 bucket — the same bindings
+production uses. See
+[ADR 0004](./docs/adr/0004-cloudflare-d1-and-bun-vite-toolchain.md).
 
 ## Develop
 
 ```bash
-vp install        # install dependencies
-vp dev            # dev server on :3000
+bun install
+bun run db:migrate:local   # create/seed the local D1 database
+bun run dev                # dev server on :3000
 ```
 
 ## Verify
 
-The check loop is split into fast, focused commands (see
-[ADR 0001](./docs/adr/0001-vite-plus-toolchain-with-fast-check-loop.md) for why
-we don't use the bundled `vp check`):
-
 ```bash
-vp run check      # format check + lint  (~2s)
-vp run typecheck  # tsc --noEmit         (~3.5s)
-vp test run       # tests                (~2s)
-vp run check:fix  # auto-fix format + lint
-vp run check:full # check + typecheck
+bun run check      # prettier --check + eslint
+bun run typecheck  # tsc --noEmit
+bun run test:run   # tests
+bun run ci         # all of the above + build
 ```
 
-## Build
+## Build & deploy
 
 ```bash
-vp build          # Node preset (local/preview)
-vp run build:cf   # Cloudflare Workers bundle
+bun run build      # Cloudflare Workers bundle -> dist/
+bun run ship       # ci + deploy to production
+bun run cf:tail    # tail production logs
 ```
+
+CI (`.github/workflows/ci.yml`) verifies every push/PR, then on push to `main`
+applies D1 migrations and deploys. Requires `CLOUDFLARE_API_TOKEN` and
+`CLOUDFLARE_ACCOUNT_ID` repo secrets.
 
 ## Database
 
-Migrations live in `src/db/migrations` and are generated from
-`src/db/schema.ts`. Set `DATABASE_URL` in `.env.local` (see `.env.example`).
+Migrations are generated from `src/db/schema.ts` into `./drizzle`, and applied
+by wrangler (which tracks what it has applied in D1's own `d1_migrations`
+table).
 
 ```bash
-vp run db:generate  # generate a migration from schema changes
-vp run db:migrate   # apply migrations
-vp run db:push      # push schema directly (dev only)
-vp run db:studio    # open Drizzle Studio
+bun run db:generate       # generate a migration from schema changes
+bun run db:migrate:local  # apply to the local (miniflare) D1
+bun run db:migrate:remote # apply to production D1
+bun run db:studio         # open Drizzle Studio (needs CLOUDFLARE_* in .env.local)
 ```
+
+There is no `db:push`. D1 migrations are files applied by wrangler; pushing a
+schema straight at the database would desync `d1_migrations`.
 
 ## Environment
 
-Copy `.env.example` to `.env.local` for local dev (and `.dev.vars.example` to
-`.dev.vars` for `wrangler dev`). Required: `DATABASE_URL`, `BETTER_AUTH_SECRET`,
-`BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+Local secrets go in `.dev.vars` (copy `.dev.vars.example`) — the dev server runs
+in workerd, which reads `.dev.vars`, not `.env.local`. Required:
+`BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
 
-In production these are Cloudflare Worker secrets:
+There is no `DATABASE_URL`: the database is a **binding**, declared in
+`wrangler.jsonc`. `BETTER_AUTH_URL` is a plain `var` there too, not a secret —
+it is the site's own address, and keeping it in the config makes the
+per-environment value reviewable. Note that a Worker secret *shadows* a var of
+the same name, so don't recreate it with `wrangler secret put`.
+
+`.env.local` is now only read by Node scripts that run outside the Worker
+(`drizzle-kit studio`, and the one-shot Neon migration scripts).
+
+In production the three secrets above are Worker secrets:
 
 ```bash
-vp run cf:secret   # wrangler secret put --name homefolio
+bunx wrangler secret put BETTER_AUTH_SECRET --name homefolio
 ```
-
-## Deploy
-
-CI (`.github/workflows/deploy.yml`) verifies every push/PR and deploys to
-Cloudflare Workers on push to `main`. Requires `CLOUDFLARE_API_TOKEN` and
-`CLOUDFLARE_ACCOUNT_ID` repo secrets.

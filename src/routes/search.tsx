@@ -1,8 +1,8 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { Link, createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
+import type { SearchResult, SearchResults } from "@/lib/search";
 import { getHomeFn } from "@/server/home";
 import { searchFn } from "@/server/search";
-import type { SearchResult, SearchResults } from "@/lib/search";
 
 export const Route = createFileRoute("/search")({
   validateSearch: (search) => ({
@@ -91,7 +91,9 @@ function SearchPage() {
         <section className="mt-8">
           {results.total === 0 ? (
             <div className="island-shell rounded-2xl p-8 text-center">
-              <p className="text-sm text-[var(--sea-ink-soft)]">No results found for "{query}"</p>
+              <p className="text-sm text-[var(--sea-ink-soft)]">
+                No results found for "{query}"
+              </p>
             </div>
           ) : (
             <div className="space-y-8">
@@ -155,7 +157,7 @@ function ResultSection({
 }: {
   title: string;
   count: number;
-  results: SearchResult[];
+  results: Array<SearchResult>;
   icon: string;
 }) {
   return (
@@ -174,9 +176,13 @@ function ResultSection({
             to={result.url}
             className="feature-card block rounded-lg border border-[var(--line)] bg-[var(--surface-strong)] p-4 transition hover:border-[var(--lagoon-deep)]"
           >
-            <div className="font-medium text-[var(--sea-ink)]">{result.name}</div>
+            <div className="font-medium text-[var(--sea-ink)]">
+              {result.name}
+            </div>
             {result.description && (
-              <div className="mt-1 text-sm text-[var(--sea-ink-soft)]">{result.description}</div>
+              <div className="mt-1 text-sm text-[var(--sea-ink-soft)]">
+                {result.description}
+              </div>
             )}
           </Link>
         ))}

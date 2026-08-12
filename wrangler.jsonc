@@ -1,0 +1,111 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Single source-of-truth Wrangler config. The @cloudflare/vite-plugin reads
+  // this for dev + `vite build` (which requires `main` to point at the source
+  // entry). The CI deploy passes the built bundle positionally:
+  //
+  //   wrangler deploy dist/server/index.js --config wrangler.jsonc --env production
+  //
+  // which overrides `main`, so this one file drives dev, build, and deploy.
+  //
+  // This replaces the previous setup, where Nitro generated a wrangler.json
+  // into .output/ and a .wrangler/deploy/config.json redirect pointed wrangler
+  // at it. That generated config could not carry a D1 binding, which is why
+  // the move to D1 required moving to a checked-in config.
+  "name": "homefolio",
+  // nodejs_compat is required: Better Auth and Drizzle both reach for node
+  // builtins (crypto, async_hooks), and src/db/client.ts imports
+  // AsyncLocalStorage from node:async_hooks directly.
+  //
+  // The date is carried over unchanged from the Neon-era wrangler.toml. It no
+  // longer needs to clear Neon's TCP-socket support, but lowering a
+  // compatibility date is a behaviour change in its own right, and there is
+  // nothing to gain from one here.
+  "compatibility_date": "2025-03-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "./src/server.ts",
+  "workers_dev": true,
+  "observability": {
+    "enabled": true,
+  },
+  // Plain (non-secret) config. `vars` and secrets both land on the same `env`
+  // object that src/lib/env.ts reads, so moving a value between them needs no
+  // code change.
+  //
+  // BETTER_AUTH_URL lives here rather than in `wrangler secret put` because it
+  // is not a secret — it is the site's own address, visible in the browser and
+  // registered as a redirect URI in Google Cloud Console. Declaring it makes
+  // the per-environment value reviewable instead of invisible out-of-band
+  // state. Better Auth uses it as `baseURL`: the canonical origin it builds the
+  // Google OAuth callback from and checks CSRF against.
+  //
+  // This top-level value is the dev default (vite dev serves on :3000);
+  // `.dev.vars` still overrides it if you need something else locally.
+  //
+  // NOTE: a secret SHADOWS a var of the same name. BETTER_AUTH_URL used to be
+  // a Worker secret and was deleted from the secret store as part of this
+  // migration. If it ever reappears in `wrangler secret list`, the secret wins
+  // and edits here will look like they do nothing.
+  "vars": {
+    "BETTER_AUTH_URL": "http://localhost:3000",
+  },
+  // Static assets from the vite client build (used at deploy time).
+  "assets": {
+    "directory": "./dist/client",
+  },
+  "d1_databases": [
+    {
+      // Binding name is deliberately `DB`, not wrangler's suggested
+      // `homefolio_db` — src/db/client.ts reads env.DB.
+      "binding": "DB",
+      "database_name": "homefolio-db",
+      "database_id": "015bfa53-a8ae-4306-981a-8f0de6f28fcd",
+      "migrations_dir": "drizzle",
+    },
+  ],
+  // Document storage. Unchanged from the Neon era except that it is now
+  // declared here rather than in wrangler.toml — which also means local dev
+  // gets a miniflare-backed R2 bucket for this binding, so the filesystem
+  // fallback provider in src/lib/storage is no longer exercised.
+  "r2_buckets": [
+    {
+      "binding": "DOCUMENTS_BUCKET",
+      "bucket_name": "homefolio-documents",
+    },
+  ],
+  // Bindings are NOT inherited into named environments, so production repeats
+  // them. There is no staging environment: merges to main deploy to production.
+  "env": {
+    "production": {
+      "name": "homefolio",
+      "workers_dev": true,
+      "observability": {
+        "enabled": true,
+      },
+      // Not inherited from the top level — named environments get their own
+      // `vars` or none at all, so production restates the canonical origin.
+      // Must stay in sync with the Google Cloud Console redirect URI
+      // `https://homefolio.blazewalker59.workers.dev/api/auth/callback/google`.
+      "vars": {
+        "BETTER_AUTH_URL": "https://homefolio.blazewalker59.workers.dev",
+      },
+      "assets": {
+        "directory": "./dist/client",
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "homefolio-db",
+          "database_id": "015bfa53-a8ae-4306-981a-8f0de6f28fcd",
+          "migrations_dir": "drizzle",
+        },
+      ],
+      "r2_buckets": [
+        {
+          "binding": "DOCUMENTS_BUCKET",
+          "bucket_name": "homefolio-documents",
+        },
+      ],
+    },
+  },
+}
