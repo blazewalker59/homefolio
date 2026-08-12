@@ -1,14 +1,24 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { createRoomFn, updateRoomFn, deleteRoomFn, getRoomsPageFn } from "@/server/room";
-import { listItemsByRoomFn, createItemFn, updateItemFn, deleteItemFn } from "@/server/item";
+import type { InferSelectModel } from "drizzle-orm";
+import type { documents, itemTemplates, items, rooms } from "@/db/schema";
+import {
+  createRoomFn,
+  deleteRoomFn,
+  getRoomsPageFn,
+  updateRoomFn,
+} from "@/server/room";
+import {
+  createItemFn,
+  deleteItemFn,
+  listItemsByRoomFn,
+  updateItemFn,
+} from "@/server/item";
 import { ROOM_CATEGORIES, getRoomCategory } from "@/lib/room-categories";
 import { ItemFormModal } from "@/components/ItemFormModal";
 import { ItemDetailModal } from "@/components/ItemDetailModal";
 import { DocumentsSection } from "@/components/DocumentsSection";
 import { DropdownMenu } from "@/components/DropdownMenu";
-import { rooms, itemTemplates, items, documents } from "@/db/schema";
-import type { InferSelectModel } from "drizzle-orm";
 
 type Room = InferSelectModel<typeof rooms>;
 type Template = InferSelectModel<typeof itemTemplates>;
@@ -18,8 +28,8 @@ type ItemWithTemplate = InferSelectModel<typeof items> & {
 };
 
 interface RoomWithItems extends Room {
-  items: ItemWithTemplate[];
-  documents: Document[];
+  items: Array<ItemWithTemplate>;
+  documents: Array<Document>;
 }
 
 export const Route = createFileRoute("/_app/rooms")({
@@ -29,7 +39,7 @@ export const Route = createFileRoute("/_app/rooms")({
   loader: async () => {
     try {
       const { rooms, templates } = await getRoomsPageFn();
-      return { rooms: rooms as RoomWithItems[], templates };
+      return { rooms: rooms as Array<RoomWithItems>, templates };
     } catch (err) {
       if (err instanceof Error && err.message === "Not authenticated") {
         throw redirect({ to: "/sign-in" });
@@ -77,11 +87,16 @@ function RoomsPage() {
     }
   }
 
-  async function handleUpdate(roomId: string, data: { name: string; category: string }) {
+  async function handleUpdate(
+    roomId: string,
+    data: { name: string; category: string },
+  ) {
     setPending(true);
     try {
       const updated = await updateRoomFn({ data: { roomId, ...data } });
-      setRooms((prev) => prev.map((r) => (r.id === roomId ? { ...r, ...updated } : r)));
+      setRooms((prev) =>
+        prev.map((r) => (r.id === roomId ? { ...r, ...updated } : r)),
+      );
       setEditingRoom(null);
     } catch (err) {
       alert(err instanceof Error ? err.message : "Failed to update room");
@@ -97,7 +112,9 @@ function RoomsPage() {
       await deleteRoomFn({ data: { roomId } });
       setRooms((prev) => prev.filter((r) => r.id !== roomId));
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : "Failed to delete room");
+      setDeleteError(
+        err instanceof Error ? err.message : "Failed to delete room",
+      );
     } finally {
       setPending(false);
     }
@@ -114,10 +131,14 @@ function RoomsPage() {
     setPending(true);
     try {
       await createItemFn({ data: { ...data, roomId: addItemRoomId } });
-      const updatedItems = await listItemsByRoomFn({ data: { roomId: addItemRoomId } });
+      const updatedItems = await listItemsByRoomFn({
+        data: { roomId: addItemRoomId },
+      });
       setRooms((prev) =>
         prev.map((r) =>
-          r.id === addItemRoomId ? { ...r, items: updatedItems as ItemWithTemplate[] } : r,
+          r.id === addItemRoomId
+            ? { ...r, items: updatedItems as Array<ItemWithTemplate> }
+            : r,
         ),
       );
       setAddItemRoomId(null);
@@ -131,11 +152,18 @@ function RoomsPage() {
   async function refreshRoomItems(roomId: string) {
     const updatedItems = await listItemsByRoomFn({ data: { roomId } });
     setRooms((prev) =>
-      prev.map((r) => (r.id === roomId ? { ...r, items: updatedItems as ItemWithTemplate[] } : r)),
+      prev.map((r) =>
+        r.id === roomId
+          ? { ...r, items: updatedItems as Array<ItemWithTemplate> }
+          : r,
+      ),
     );
   }
 
-  async function handleUpdateItem(data: { name: string; fields: Record<string, unknown> }) {
+  async function handleUpdateItem(data: {
+    name: string;
+    fields: Record<string, unknown>;
+  }) {
     if (!viewingItem?.roomId) return;
     setPending(true);
     try {
@@ -173,7 +201,9 @@ function RoomsPage() {
       <header className="rise-in mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-[var(--line)] pb-4">
         <div>
           <p className="island-kicker mb-1">A field guide</p>
-          <h1 className="font-serif text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">Rooms</h1>
+          <h1 className="font-serif text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">
+            Rooms
+          </h1>
         </div>
         <button
           onClick={() => setShowCreate(true)}
@@ -186,7 +216,10 @@ function RoomsPage() {
       {deleteError && (
         <div className="mt-6 rounded-lg border border-[var(--danger-border)] bg-[var(--danger-bg)] px-4 py-3 text-sm text-[var(--danger-fg)]">
           {deleteError}
-          <button onClick={() => setDeleteError(null)} className="ml-2 font-semibold underline">
+          <button
+            onClick={() => setDeleteError(null)}
+            className="ml-2 font-semibold underline"
+          >
             Dismiss
           </button>
         </div>
@@ -288,8 +321,14 @@ function RoomCard({
     >
       <div className="mb-3 flex items-start justify-between">
         <div>
-          <h2 className="text-lg font-semibold text-[var(--sea-ink)]">{room.name}</h2>
-          {category && <p className="text-xs text-[var(--sea-ink-soft)]">{category.label}</p>}
+          <h2 className="text-lg font-semibold text-[var(--sea-ink)]">
+            {room.name}
+          </h2>
+          {category && (
+            <p className="text-xs text-[var(--sea-ink-soft)]">
+              {category.label}
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-2">
           <span
@@ -302,7 +341,11 @@ function RoomCard({
             <DropdownMenu.Item onClick={onEdit} disabled={pending}>
               Edit
             </DropdownMenu.Item>
-            <DropdownMenu.Item onClick={onDelete} variant="danger" disabled={pending}>
+            <DropdownMenu.Item
+              onClick={onDelete}
+              variant="danger"
+              disabled={pending}
+            >
               Delete
             </DropdownMenu.Item>
           </DropdownMenu>
@@ -324,7 +367,9 @@ function RoomCard({
             >
               <span className="text-sm text-[var(--sea-ink)]">{item.name}</span>
               {item.template && (
-                <span className="text-xs text-[var(--sea-ink-soft)]">{item.template.category}</span>
+                <span className="text-xs text-[var(--sea-ink-soft)]">
+                  {item.template.category}
+                </span>
               )}
             </button>
           ))}
@@ -371,7 +416,9 @@ function RoomFormModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="w-full max-w-md rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-6 shadow-lg">
-        <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">{title}</h2>
+        <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">
+          {title}
+        </h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label
@@ -426,7 +473,11 @@ function RoomFormModal({
               disabled={pending || !name.trim()}
               className="flex-1 rounded-full bg-[var(--lagoon-deep)] px-6 py-3 text-sm font-semibold text-[var(--on-accent)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
             >
-              {pending ? "Saving…" : title === "Add Room" ? "Add Room" : "Save Changes"}
+              {pending
+                ? "Saving…"
+                : title === "Add Room"
+                  ? "Add Room"
+                  : "Save Changes"}
             </button>
           </div>
         </form>

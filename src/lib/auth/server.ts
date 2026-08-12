@@ -17,10 +17,10 @@
 
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { deriveUsername } from "./username";
 import { getDb } from "@/db/client";
 import { getEnv } from "@/lib/env";
 import { getOrCreateHome } from "@/lib/home";
-import { deriveUsername } from "./username";
 
 async function requireEnv(name: string): Promise<string> {
   const v = await getEnv(name);
@@ -36,12 +36,13 @@ async function requireEnv(name: string): Promise<string> {
 
 export async function getAuth() {
   const db = await getDb();
-  const [secret, baseURL, googleClientId, googleClientSecret] = await Promise.all([
-    requireEnv("BETTER_AUTH_SECRET"),
-    requireEnv("BETTER_AUTH_URL"),
-    requireEnv("GOOGLE_CLIENT_ID"),
-    requireEnv("GOOGLE_CLIENT_SECRET"),
-  ]);
+  const [secret, baseURL, googleClientId, googleClientSecret] =
+    await Promise.all([
+      requireEnv("BETTER_AUTH_SECRET"),
+      requireEnv("BETTER_AUTH_URL"),
+      requireEnv("GOOGLE_CLIENT_ID"),
+      requireEnv("GOOGLE_CLIENT_SECRET"),
+    ]);
 
   return betterAuth({
     // Our Drizzle schema uses plural table names (users, sessions, …).
@@ -49,7 +50,7 @@ export async function getAuth() {
     // via `usePlural: true`. This is preferred over renaming our tables
     // because every FK in the app already points at `users.id`.
     database: drizzleAdapter(db, {
-      provider: "pg",
+      provider: "sqlite",
       usePlural: true,
     }),
     secret,
@@ -124,9 +125,11 @@ export async function getAuth() {
     },
     advanced: {
       database: {
-        // Stay on Postgres `uuid` primary keys to match the rest of the
-        // schema. Without this Better Auth would generate its own string
-        // ids and our FK column types (all `uuid`) would mismatch.
+        // Keep minting UUIDs. The columns are `text` on SQLite rather than
+        // Postgres `uuid`, so any string would now satisfy the type — but the
+        // rows migrated over from Neon carry UUID ids, and Better Auth's own
+        // default id format would sit oddly alongside them. Staying on
+        // randomUUID keeps one id shape across the whole table.
         generateId: () => crypto.randomUUID(),
       },
     },

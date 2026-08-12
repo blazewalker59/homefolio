@@ -1,7 +1,7 @@
-/* eslint-disable react-refresh/only-export-components */
 import "@testing-library/jest-dom/vitest";
-import { type ReactElement, type ReactNode } from "react";
-import { render, type RenderOptions } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import type { RenderOptions } from "@testing-library/react";
+import type { ReactElement, ReactNode } from "react";
 
 /**
  * Render helper with a place to hang shared providers.
@@ -12,7 +12,10 @@ import { render, type RenderOptions } from "@testing-library/react";
  * when providers land (e.g. a QueryClientProvider) they slot in here and
  * every test picks them up for free.
  */
-export function renderWithProviders(ui: ReactElement, options?: Omit<RenderOptions, "wrapper">) {
+export function renderWithProviders(
+  ui: ReactElement,
+  options?: Omit<RenderOptions, "wrapper">,
+) {
   function Wrapper({ children }: { children: ReactNode }) {
     return <>{children}</>;
   }

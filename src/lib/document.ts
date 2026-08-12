@@ -6,10 +6,10 @@
  * by storageKey in the database.
  */
 
-import { eq, and } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import type { DocumentEntityType, DocumentType } from "@/lib/storage/types";
 import { getDb } from "@/db/client";
 import { documents, homes } from "@/db/schema";
-import type { DocumentType, DocumentEntityType } from "@/lib/storage/types";
 import { ensureStorageProvider, generateStorageKey } from "@/lib/storage";
 import { logReceiptUploaded } from "@/lib/activity";
 
@@ -44,7 +44,11 @@ export async function createDocument(params: CreateDocumentParams) {
     params.filename,
   );
 
-  const { size } = await storage.upload(storageKey, params.fileContent, params.mimeType);
+  const { size } = await storage.upload(
+    storageKey,
+    params.fileContent,
+    params.mimeType,
+  );
 
   const [doc] = await db
     .insert(documents)
@@ -82,12 +86,20 @@ export async function createDocument(params: CreateDocumentParams) {
 /**
  * List documents for a specific entity.
  */
-export async function listDocuments(entityType: DocumentEntityType, entityId: string) {
+export async function listDocuments(
+  entityType: DocumentEntityType,
+  entityId: string,
+) {
   const db = await getDb();
   return db
     .select()
     .from(documents)
-    .where(and(eq(documents.entityType, entityType), eq(documents.entityId, entityId)))
+    .where(
+      and(
+        eq(documents.entityType, entityType),
+        eq(documents.entityId, entityId),
+      ),
+    )
     .orderBy(documents.createdAt);
 }
 
@@ -257,13 +269,14 @@ export async function calculateReceiptTotal(homeId: string): Promise<number> {
 export async function calculateRoomReceiptTotal(
   homeId: string,
   roomId: string,
-  itemIds: string[],
+  itemIds: Array<string>,
 ): Promise<number> {
   const receipts = await listReceiptsByHome(homeId);
   const itemSet = new Set(itemIds);
   return receipts.reduce((total, receipt) => {
     const inRoom = receipt.entityType === "room" && receipt.entityId === roomId;
-    const inItem = receipt.entityType === "item" && itemSet.has(receipt.entityId);
+    const inItem =
+      receipt.entityType === "item" && itemSet.has(receipt.entityId);
     if (!inRoom && !inItem) return total;
     return total + (receipt.amount ? parseFloat(receipt.amount) : 0);
   }, 0);

@@ -1,20 +1,30 @@
 import { Link, useRouterState } from "@tanstack/react-router";
+import ThemeToggle from "./ThemeToggle";
 import { signOut, useAuth } from "@/lib/auth/hooks";
 import { useSidebar } from "@/lib/sidebar-context";
-import ThemeToggle from "./ThemeToggle";
 
 // Routes that live inside the tabbed `_app` layout, where the config sidebar
 // (and its mobile drawer) provide the user/home/search/theme controls.
-const APP_PREFIXES = ["/rooms", "/systems", "/items", "/documents", "/activities"];
+const APP_PREFIXES = [
+  "/rooms",
+  "/systems",
+  "/items",
+  "/documents",
+  "/activities",
+];
 
 export default function Header() {
   const { status, user } = useAuth();
   const { setOpen } = useSidebar();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const isAppRoute = APP_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const isAppRoute = APP_PREFIXES.some(
+    (p) => pathname === p || pathname.startsWith(`${p}/`),
+  );
 
   const avatar = user?.avatarUrl || user?.image || null;
-  const initial = (user?.displayName || user?.name || "?").trim().charAt(0).toUpperCase() || "?";
+  const initial =
+    (user?.displayName || user?.name || "?").trim().charAt(0).toUpperCase() ||
+    "?";
 
   return (
     <header className="sticky top-0 z-50 border-b border-[var(--line)] bg-[var(--header-bg)] backdrop-blur-lg">
@@ -39,22 +49,25 @@ export default function Header() {
         </Link>
 
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-          {status === "authenticated" &&
-            isAppRoute && (
-              // Opens the config popout drawer at every breakpoint.
-              <button
-                type="button"
-                onClick={() => setOpen(true)}
-                aria-label="Account & settings"
-                className="grid h-9 w-9 place-items-center overflow-hidden rounded-full border border-[var(--line)] bg-[var(--surface-strong)] text-sm font-bold text-[var(--lagoon-deep)] transition hover:border-[var(--lagoon-deep)]"
-              >
-                {avatar ? (
-                  <img src={avatar} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  initial
-                )}
-              </button>
-            )}
+          {status === "authenticated" && isAppRoute && (
+            // Opens the config popout drawer at every breakpoint.
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              aria-label="Account & settings"
+              className="grid h-9 w-9 place-items-center overflow-hidden rounded-full border border-[var(--line)] bg-[var(--surface-strong)] text-sm font-bold text-[var(--lagoon-deep)] transition hover:border-[var(--lagoon-deep)]"
+            >
+              {avatar ? (
+                <img
+                  src={avatar}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                initial
+              )}
+            </button>
+          )}
           {status === "authenticated" && !isAppRoute && (
             <>
               <button

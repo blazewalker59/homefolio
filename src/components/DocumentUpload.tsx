@@ -1,7 +1,11 @@
 import { useState } from "react";
+import type { DocumentEntityType, DocumentType } from "@/lib/storage/types";
 import { uploadDocumentFn } from "@/server/document";
-import { isSupportedWebImage, looksLikeImage, UNSUPPORTED_IMAGE_MESSAGE } from "@/lib/image";
-import type { DocumentType, DocumentEntityType } from "@/lib/storage/types";
+import {
+  UNSUPPORTED_IMAGE_MESSAGE,
+  isSupportedWebImage,
+  looksLikeImage,
+} from "@/lib/image";
 
 interface DocumentUploadProps {
   entityType: DocumentEntityType;
@@ -18,7 +22,11 @@ const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
   other: "Other",
 };
 
-export function DocumentUpload({ entityType, entityId, onUploadComplete }: DocumentUploadProps) {
+export function DocumentUpload({
+  entityType,
+  entityId,
+  onUploadComplete,
+}: DocumentUploadProps) {
   const [file, setFile] = useState<File | null>(null);
   const [type, setType] = useState<DocumentType>("other");
   const [notes, setNotes] = useState("");
@@ -43,7 +51,10 @@ export function DocumentUpload({ entityType, entityId, onUploadComplete }: Docum
     try {
       const arrayBuffer = await file.arrayBuffer();
       const base64 = btoa(
-        new Uint8Array(arrayBuffer).reduce((data, byte) => data + String.fromCharCode(byte), ""),
+        new Uint8Array(arrayBuffer).reduce(
+          (data, byte) => data + String.fromCharCode(byte),
+          "",
+        ),
       );
 
       await uploadDocumentFn({
@@ -90,7 +101,9 @@ export function DocumentUpload({ entityType, entityId, onUploadComplete }: Docum
       </div>
 
       <div>
-        <label className="mb-2 block text-sm font-medium text-[var(--sea-ink)]">File</label>
+        <label className="mb-2 block text-sm font-medium text-[var(--sea-ink)]">
+          File
+        </label>
         <input
           type="file"
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
@@ -100,7 +113,9 @@ export function DocumentUpload({ entityType, entityId, onUploadComplete }: Docum
 
       {type === "receipt" && (
         <div>
-          <label className="mb-2 block text-sm font-medium text-[var(--sea-ink)]">Amount ($)</label>
+          <label className="mb-2 block text-sm font-medium text-[var(--sea-ink)]">
+            Amount ($)
+          </label>
           <input
             type="number"
             step="0.01"

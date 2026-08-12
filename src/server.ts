@@ -2,28 +2,51 @@
  * Custom TanStack Start server entry.
  *
  * TanStack Start auto-resolves an optional `src/server.{ts,tsx}` entry and
- * uses its default export as the Worker's `fetch` handler. We pull that
- * lever here to pre-dispatch anything under `/api/auth/*` to Better Auth's
- * request handler before falling through to the default TanStack Start
- * stream handler for SSR.
+ * uses its default export as the Worker's `fetch` handler. We pull that lever
+ * here for two reasons:
  *
- * Why this instead of a server-file route? This version of TanStack Start
- * does not expose a public "API route" primitive. Overriding the server
- * entry is the supported escape hatch — the plugin's entry resolver reads
- * `src/server.ts` before falling back to the package default.
+ * 1. Pre-dispatch `/api/auth/*` to Better Auth and `/api/documents/*` to the
+ *    document reader, before falling through to the default stream handler for
+ *    SSR. This version of Start does not expose a public "API route"
+ *    primitive, so overriding the server entry is the supported escape hatch.
  *
- * The shape (`export default { fetch }`) matches that default entry 1:1, so
- * everything Nitro / the `cloudflare-module` preset expects continues to
- * work.
+ * 2. Capture the Cloudflare `env` — the D1 binding lives there and nowhere
+ *    else. Under the old Neon setup the database was reachable from a
+ *    connection string, so any code path could build a client from
+ *    `process.env`; a binding is only handed to the Worker's fetch invocation.
+ *    We stash it in an AsyncLocalStorage scope (see `src/db/client.ts`) so
+ *    server functions running downstream of this request can call `getDb()`
+ *    without threading `env` through every signature.
+ *
+ * AsyncLocalStorage (rather than a module-level global) is what makes this
+ * safe under concurrency: one isolate serves many overlapping requests, and a
+ * plain global would let request B's env leak into request A's continuation.
+ * A module-level fallback is still set for contexts that run outside the ALS
+ * scope, but the per-request store always wins.
+ *
+ * The signature is now `(request, env, ctx)` — the real Worker fetch shape.
+ * Under the previous Nitro `cloudflare-module` preset this entry was NOT the
+ * literal Worker export: Nitro wrapped it and called `nitroApp.fetch(request)`
+ * with the request alone, so `env` arrived undefined and had to be recovered
+ * from `globalThis.__env__`. @cloudflare/vite-plugin removes that indirection
+ * — this module is the Worker, and env is passed in properly.
  */
 
-import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
-import type { R2Bucket } from "@cloudflare/workers-types";
+import {
+  createStartHandler,
+  defaultStreamHandler,
+} from "@tanstack/react-start/server";
+import type { CloudflareEnv } from "@/db/client";
 import { getAuth } from "@/lib/auth/server";
 import { initStorageProvider } from "@/lib/storage";
 import { downloadByStorageKey } from "@/lib/document";
+import { serverRequestContext, setWorkerEnv } from "@/db/client";
 
-const startFetch = createStartHandler(defaultStreamHandler);
+const startFetch = createStartHandler(defaultStreamHandler) as (
+  request: Request,
+  env: CloudflareEnv,
+  ctx: ExecutionContext,
+) => Promise<Response>;
 
 // Cheap prefix check — Better Auth's default `basePath` is `/api/auth`.
 // Keeping it literal rather than importing from Better Auth avoids pulling
@@ -42,7 +65,7 @@ function isDocumentRequest(request: Request): boolean {
 /**
  * Serve a stored document. `getSignedUrl` returns `/api/documents/{key}`, so
  * this resolves that key back to bytes and streams them with the right
- * content type. Works for both R2 (production) and the in-memory dev provider.
+ * content type.
  *
  * NOTE: this matches the existing placeholder URL scheme, which is not signed
  * — anyone with the exact storage key (only handed out to authenticated users
@@ -65,50 +88,38 @@ async function serveDocument(request: Request): Promise<Response> {
   });
 }
 
-type CloudflareEnv = { DOCUMENTS_BUCKET?: R2Bucket } | undefined;
+async function fetch(
+  request: Request,
+  env: CloudflareEnv,
+  ctx: ExecutionContext,
+): Promise<Response> {
+  // Fallback for anything that escapes the ALS scope below.
+  setWorkerEnv(env);
 
-/**
- * Resolve the Cloudflare env bindings.
- *
- * IMPORTANT: Under Nitro's `cloudflare-module` preset, our custom server
- * entry is *not* the literal Worker `fetch` export. Nitro wraps us with
- * its own handler (see `nitro/dist/presets/cloudflare/runtime/_module-handler.mjs`),
- * which then invokes our handler via `nitroApp.fetch(request)` — passing
- * ONLY the request. The real Cloudflare `env` is stashed on
- * `globalThis.__env__` and on `request.runtime.cloudflare.env`.
- *
- * So our previous `fetch(request, env)` signature received `env = undefined`,
- * which is why `initStorageProvider` was never called and every server
- * function blew up with "Storage provider not initialized".
- */
-export function getCloudflareEnv(request?: Request): CloudflareEnv {
-  const fromGlobal = (globalThis as { __env__?: CloudflareEnv }).__env__;
-  if (fromGlobal) return fromGlobal;
-  const fromReq = (request as { runtime?: { cloudflare?: { env?: CloudflareEnv } } } | undefined)
-    ?.runtime?.cloudflare?.env;
-  return fromReq;
-}
-
-async function fetch(request: Request) {
-  const env = getCloudflareEnv(request);
-
-  // Initialize the R2-backed storage provider in production. In local dev
-  // there's no binding; storage-using code paths call ensureStorageProvider(),
-  // which installs the filesystem provider on demand.
-  if (env?.DOCUMENTS_BUCKET) {
+  // Wire up R2-backed document storage. This now runs in local dev too:
+  // @cloudflare/vite-plugin serves dev inside workerd, so miniflare provides
+  // a real local R2 bucket for the DOCUMENTS_BUCKET binding — the same code
+  // path as production, rather than the filesystem fallback the Node dev
+  // server needed.
+  if (env.DOCUMENTS_BUCKET) {
     initStorageProvider(env.DOCUMENTS_BUCKET);
   }
 
-  if (isAuthRequest(request)) {
-    const auth = await getAuth();
-    return auth.handler(request);
-  }
-  if (isDocumentRequest(request)) {
-    return serveDocument(request);
-  }
-  return startFetch(request);
+  // Better Auth's handler is invoked inside the context too — it resolves the
+  // session out of D1, so it needs the binding just like a server function.
+  return serverRequestContext.run(
+    { headers: request.headers, env },
+    async () => {
+      if (isAuthRequest(request)) {
+        const auth = await getAuth();
+        return auth.handler(request);
+      }
+      if (isDocumentRequest(request)) {
+        return serveDocument(request);
+      }
+      return startFetch(request, env, ctx);
+    },
+  );
 }
 
-export type ServerEntry = { fetch: typeof fetch };
-
-export default { fetch } satisfies ServerEntry;
+export default { fetch };

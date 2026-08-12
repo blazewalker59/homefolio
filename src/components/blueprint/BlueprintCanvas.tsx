@@ -1,18 +1,37 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Stage, Layer, Line, Rect, Circle, Text, Transformer } from "react-konva";
+import {
+  Circle,
+  Layer,
+  Line,
+  Rect,
+  Stage,
+  Text,
+  Transformer,
+} from "react-konva";
+import {
+  Frame,
+  MousePointer2,
+  Square,
+  Trash2,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
 import type Konva from "konva";
 import type { KonvaEventObject } from "konva/lib/Node";
-import { Frame, MousePointer2, Square, Trash2, ZoomIn, ZoomOut } from "lucide-react";
+import type { InferSelectModel } from "drizzle-orm";
+import type {
+  ShapePoint,
+  rooms as roomsTable,
+  shapes as shapesTable,
+} from "@/db/schema";
 import {
+  createRoomForShapeFn,
   createShapeFn,
-  updateShapeFn,
   deleteShapeFn,
   setShapeRoomFn,
-  createRoomForShapeFn,
+  updateShapeFn,
 } from "@/server/shape";
 import { ROOM_CATEGORIES } from "@/lib/room-categories";
-import type { InferSelectModel } from "drizzle-orm";
-import type { shapes as shapesTable, rooms as roomsTable, ShapePoint } from "@/db/schema";
 
 type Shape = InferSelectModel<typeof shapesTable>;
 type Room = InferSelectModel<typeof roomsTable>;
@@ -23,7 +42,7 @@ const MAX_SCALE = 3;
 const SAVE_DEBOUNCE_MS = 600;
 
 const snap = (v: number) => Math.round(v / GRID) * GRID;
-const flatten = (pts: ShapePoint[]) => pts.flatMap((p) => [p.x, p.y]);
+const flatten = (pts: Array<ShapePoint>) => pts.flatMap((p) => [p.x, p.y]);
 
 type Tool = "select" | "draw";
 type SaveStatus = "idle" | "saving" | "saved";
@@ -41,7 +60,10 @@ function distToSegmentSq(p: ShapePoint, a: ShapePoint, b: ShapePoint): number {
 }
 
 /** Index at which to insert a new vertex so it lands on the edge nearest `p`. */
-function nearestEdgeInsertIndex(points: ShapePoint[], p: ShapePoint): number {
+function nearestEdgeInsertIndex(
+  points: Array<ShapePoint>,
+  p: ShapePoint,
+): number {
   let best = { dist: Infinity, index: points.length };
   for (let i = 0; i < points.length; i++) {
     const a = points[i];
@@ -53,7 +75,12 @@ function nearestEdgeInsertIndex(points: ShapePoint[], p: ShapePoint): number {
 }
 
 /** A rectangle's four corners as a closed polygon, in world units. */
-function rectPoints(x0: number, y0: number, x1: number, y1: number): ShapePoint[] {
+function rectPoints(
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+): Array<ShapePoint> {
   const left = Math.min(x0, x1);
   const right = Math.max(x0, x1);
   const top = Math.min(y0, y1);
@@ -75,8 +102,8 @@ export default function BlueprintCanvas({
   onOpenRoom,
 }: {
   floorId: string;
-  initialShapes: Shape[];
-  rooms: Room[];
+  initialShapes: Array<Shape>;
+  rooms: Array<Room>;
   onRoomCreated: (room: Room) => void;
   mode: "edit" | "view";
   onOpenRoom: (roomId: string) => void;
@@ -89,10 +116,13 @@ export default function BlueprintCanvas({
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [scale, setScale] = useState(1);
   const [tool, setTool] = useState<Tool>("select");
-  const [shapes, setShapes] = useState<Shape[]>(initialShapes);
-  const [draft, setDraft] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(
-    null,
-  );
+  const [shapes, setShapes] = useState<Array<Shape>>(initialShapes);
+  const [draft, setDraft] = useState<{
+    x0: number;
+    y0: number;
+    x1: number;
+    y1: number;
+  } | null>(null);
   const [status, setStatus] = useState<SaveStatus>("idle");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // True while the selected shape is being dragged or resized — the vertex
@@ -149,7 +179,8 @@ export default function BlueprintCanvas({
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    const update = () => setSize({ width: el.clientWidth, height: el.clientHeight });
+    const update = () =>
+      setSize({ width: el.clientWidth, height: el.clientHeight });
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
@@ -163,7 +194,7 @@ export default function BlueprintCanvas({
   }, []);
 
   const scheduleSave = useCallback(
-    (shapeId: string, points: ShapePoint[]) => {
+    (shapeId: string, points: Array<ShapePoint>) => {
       const existing = timers.current.get(shapeId);
       if (existing) clearTimeout(existing);
       const t = setTimeout(async () => {
@@ -211,7 +242,8 @@ export default function BlueprintCanvas({
   // (with padding) but never zooming past 100%.
   const fitToContent = useCallback(() => {
     const stage = stageRef.current;
-    if (!stage || size.width === 0 || size.height === 0 || shapes.length === 0) return;
+    if (!stage || size.width === 0 || size.height === 0 || shapes.length === 0)
+      return;
 
     let minX = Infinity;
     let minY = Infinity;
@@ -228,13 +260,19 @@ export default function BlueprintCanvas({
     const contentW = Math.max(maxX - minX, GRID);
     const contentH = Math.max(maxY - minY, GRID);
     const pad = 0.85;
-    const fit = Math.min((size.width * pad) / contentW, (size.height * pad) / contentH);
+    const fit = Math.min(
+      (size.width * pad) / contentW,
+      (size.height * pad) / contentH,
+    );
     const next = Math.min(1, Math.max(MIN_SCALE, fit));
     const cx = (minX + maxX) / 2;
     const cy = (minY + maxY) / 2;
 
     stage.scale({ x: next, y: next });
-    stage.position({ x: size.width / 2 - cx * next, y: size.height / 2 - cy * next });
+    stage.position({
+      x: size.width / 2 - cx * next,
+      y: size.height / 2 - cy * next,
+    });
     setScale(next);
   }, [shapes, size]);
 
@@ -281,7 +319,12 @@ export default function BlueprintCanvas({
 
   async function handlePointerUp() {
     if (!draft) return;
-    const points = rectPoints(snap(draft.x0), snap(draft.y0), snap(draft.x1), snap(draft.y1));
+    const points = rectPoints(
+      snap(draft.x0),
+      snap(draft.y0),
+      snap(draft.x1),
+      snap(draft.y1),
+    );
     setDraft(null);
     const width = Math.abs(points[1].x - points[0].x);
     const height = Math.abs(points[2].y - points[1].y);
@@ -298,7 +341,9 @@ export default function BlueprintCanvas({
 
     beginSave();
     try {
-      const created = (await createShapeFn({ data: { floorId, points } })) as Shape;
+      const created = (await createShapeFn({
+        data: { floorId, points },
+      })) as Shape;
       setShapes((prev) => prev.map((s) => (s.id === tempId ? created : s)));
     } catch (err) {
       setShapes((prev) => prev.filter((s) => s.id !== tempId));
@@ -348,7 +393,12 @@ export default function BlueprintCanvas({
   }
 
   // ── Vertex editing (reshape into L-shapes / polygons) ─────────────────────
-  function setVertex(shapeId: string, index: number, pos: ShapePoint, persist: boolean) {
+  function setVertex(
+    shapeId: string,
+    index: number,
+    pos: ShapePoint,
+    persist: boolean,
+  ) {
     setShapes((prev) =>
       prev.map((s) => {
         if (s.id !== shapeId) return s;
@@ -359,7 +409,10 @@ export default function BlueprintCanvas({
     );
   }
 
-  function handleAddVertex(shapeId: string, e: KonvaEventObject<MouseEvent | TouchEvent>) {
+  function handleAddVertex(
+    shapeId: string,
+    e: KonvaEventObject<MouseEvent | TouchEvent>,
+  ) {
     e.cancelBubble = true;
     const stage = stageRef.current;
     const rel = stage?.getRelativePointerPosition();
@@ -380,7 +433,8 @@ export default function BlueprintCanvas({
   // ── Delete ────────────────────────────────────────────────────────────────
   const handleDelete = useCallback(
     async (shapeId: string) => {
-      const isPending = (s?: Shape) => (s as { pending?: boolean } | undefined)?.pending === true;
+      const isPending = (s?: Shape) =>
+        (s as { pending?: boolean } | undefined)?.pending === true;
       if (isPending(shapes.find((s) => s.id === shapeId))) return; // not yet persisted
       setShapes((prev) => prev.filter((s) => s.id !== shapeId));
       setSelectedId((cur) => (cur === shapeId ? null : cur));
@@ -408,7 +462,9 @@ export default function BlueprintCanvas({
     return () => window.removeEventListener("keydown", onKey);
   }, [selectedId, handleDelete]);
 
-  const selectedShape = selectedId ? (shapes.find((s) => s.id === selectedId) ?? null) : null;
+  const selectedShape = selectedId
+    ? (shapes.find((s) => s.id === selectedId) ?? null)
+    : null;
 
   // ── Room linking ──────────────────────────────────────────────────────────
   const [showCreateRoom, setShowCreateRoom] = useState(false);
@@ -424,7 +480,9 @@ export default function BlueprintCanvas({
   }, [selectedId]);
 
   function applyRoomId(shapeId: string, roomId: string | null) {
-    setShapes((prev) => prev.map((s) => (s.id === shapeId ? { ...s, roomId } : s)));
+    setShapes((prev) =>
+      prev.map((s) => (s.id === shapeId ? { ...s, roomId } : s)),
+    );
   }
 
   async function linkExisting(shapeId: string, roomId: string) {
@@ -473,7 +531,9 @@ export default function BlueprintCanvas({
   // Rooms already placed on another shape — excluded from the picker so the
   // user can't trigger the 1 Room ↔ 1 Shape conflict.
   const linkedElsewhere = new Set(
-    shapes.filter((s) => s.id !== selectedId && s.roomId).map((s) => s.roomId as string),
+    shapes
+      .filter((s) => s.id !== selectedId && s.roomId)
+      .map((s) => s.roomId as string),
   );
   const availableRooms = rooms.filter((r) => !linkedElsewhere.has(r.id));
 
@@ -489,7 +549,7 @@ export default function BlueprintCanvas({
   // Generous fixed grid region in world units.
   const GRID_W = 3000;
   const GRID_H = 2000;
-  const gridLines: number[][] = [];
+  const gridLines: Array<Array<number>> = [];
   for (let x = 0; x <= GRID_W; x += GRID) gridLines.push([x, 0, x, GRID_H]);
   for (let y = 0; y <= GRID_H; y += GRID) gridLines.push([0, y, GRID_W, y]);
 
@@ -524,7 +584,10 @@ export default function BlueprintCanvas({
           </button>
           {selectedId && tool === "select" && (
             <>
-              <span className="mx-0.5 h-5 w-px bg-[var(--line)]" aria-hidden="true" />
+              <span
+                className="mx-0.5 h-5 w-px bg-[var(--line)]"
+                aria-hidden="true"
+              />
               <button
                 onClick={() => handleDelete(selectedId)}
                 title="Delete shape (Del)"
@@ -557,7 +620,10 @@ export default function BlueprintCanvas({
           >
             <ZoomIn className="h-4 w-4" strokeWidth={2} />
           </button>
-          <span className="mx-0.5 h-5 w-px bg-[var(--line)]" aria-hidden="true" />
+          <span
+            className="mx-0.5 h-5 w-px bg-[var(--line)]"
+            aria-hidden="true"
+          />
           <button
             onClick={fitToContent}
             title="Fit to content"
@@ -573,7 +639,10 @@ export default function BlueprintCanvas({
         className="h-[calc(100svh-12rem)] w-full overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] md:h-[calc(100vh-13rem)]"
         // `touchAction: none` stops the browser from scrolling/zooming the page
         // when the user draws or pans on touch — the canvas owns the gesture.
-        style={{ cursor: tool === "draw" ? "crosshair" : "default", touchAction: "none" }}
+        style={{
+          cursor: tool === "draw" ? "crosshair" : "default",
+          touchAction: "none",
+        }}
       >
         <Stage
           ref={stageRef}
@@ -586,7 +655,12 @@ export default function BlueprintCanvas({
         >
           <Layer listening={false}>
             {gridLines.map((pts, i) => (
-              <Line key={i} points={pts} stroke="rgba(120,140,150,0.18)" strokeWidth={1} />
+              <Line
+                key={i}
+                points={pts}
+                stroke="rgba(120,140,150,0.18)"
+                strokeWidth={1}
+              />
             ))}
           </Layer>
           <Layer>
@@ -637,15 +711,19 @@ export default function BlueprintCanvas({
                     }
                   }}
                   onDblClick={(e) => {
-                    if (editable && tool === "select" && !pending) handleAddVertex(s.id, e);
+                    if (editable && tool === "select" && !pending)
+                      handleAddVertex(s.id, e);
                   }}
                   onDblTap={(e) => {
-                    if (editable && tool === "select" && !pending) handleAddVertex(s.id, e);
+                    if (editable && tool === "select" && !pending)
+                      handleAddVertex(s.id, e);
                   }}
                   onDragStart={() => setManipulating(true)}
                   onTransformStart={() => setManipulating(true)}
                   onDragEnd={(e) => handleDragEnd(s.id, e.target as Konva.Line)}
-                  onTransformEnd={(e) => handleTransformEnd(s.id, e.target as Konva.Line)}
+                  onTransformEnd={(e) =>
+                    handleTransformEnd(s.id, e.target as Konva.Line)
+                  }
                 />
               );
             })}
@@ -705,10 +783,18 @@ export default function BlueprintCanvas({
                   strokeWidth={2}
                   draggable
                   onDragMove={(e) =>
-                    setVertex(selectedShape.id, i, { x: e.target.x(), y: e.target.y() }, false)
+                    setVertex(
+                      selectedShape.id,
+                      i,
+                      { x: e.target.x(), y: e.target.y() },
+                      false,
+                    )
                   }
                   onDragEnd={(e) => {
-                    const pos = { x: snap(e.target.x()), y: snap(e.target.y()) };
+                    const pos = {
+                      x: snap(e.target.x()),
+                      y: snap(e.target.y()),
+                    };
                     e.target.position(pos);
                     setVertex(selectedShape.id, i, pos, true);
                   }}
@@ -799,11 +885,16 @@ export default function BlueprintCanvas({
                 <select
                   value=""
                   disabled={linkBusy}
-                  onChange={(e) => e.target.value && linkExisting(selectedShape.id, e.target.value)}
+                  onChange={(e) =>
+                    e.target.value &&
+                    linkExisting(selectedShape.id, e.target.value)
+                  }
                   className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface-strong)] px-2 py-1.5 text-sm text-[var(--sea-ink)] disabled:opacity-50"
                 >
                   <option value="">
-                    {availableRooms.length ? "Link to an existing room…" : "No unplaced rooms"}
+                    {availableRooms.length
+                      ? "Link to an existing room…"
+                      : "No unplaced rooms"}
                   </option>
                   {availableRooms.map((r) => (
                     <option key={r.id} value={r.id}>

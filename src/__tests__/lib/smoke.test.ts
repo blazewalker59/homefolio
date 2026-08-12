@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vite-plus/test";
+import { describe, expect, it } from "vitest";
 
 describe("test harness", () => {
   it("runs a trivial assertion", () => {

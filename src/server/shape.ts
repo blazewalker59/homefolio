@@ -11,18 +11,20 @@ import { getHome } from "@/lib/home";
 import { getFloor } from "@/lib/floor";
 import {
   createShape,
-  listShapesByFloor,
-  getShape,
-  updateShape,
   deleteShape,
+  getShape,
   linkShapeRoom,
+  listShapesByFloor,
+  updateShape,
 } from "@/lib/shape";
 import { createRoom, getRoom } from "@/lib/room";
 import { requireSessionUser } from "@/lib/auth/session";
 import { ROOM_CATEGORIES } from "@/lib/room-categories";
 
 const pointSchema = z.object({ x: z.number(), y: z.number() });
-const pointsSchema = z.array(pointSchema).min(3, "A shape needs at least 3 points");
+const pointsSchema = z
+  .array(pointSchema)
+  .min(3, "A shape needs at least 3 points");
 
 async function requireHome() {
   const user = await requireSessionUser();
@@ -128,7 +130,9 @@ export const setShapeRoomFn = createServerFn({ method: "POST" })
 const createRoomForShapeSchema = z.object({
   shapeId: z.string().uuid(),
   name: z.string().min(1, "Room name is required"),
-  category: z.enum(ROOM_CATEGORIES.map((c) => c.key) as [string, ...string[]]),
+  category: z.enum(
+    ROOM_CATEGORIES.map((c) => c.key) as [string, ...Array<string>],
+  ),
 });
 
 /**

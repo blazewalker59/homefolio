@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { ChevronDown, FileText } from "lucide-react";
-import { getDocumentUrlFn } from "@/server/document";
 import type { InferSelectModel } from "drizzle-orm";
 import type { documents } from "@/db/schema";
+import { getDocumentUrlFn } from "@/server/document";
 
 type Document = InferSelectModel<typeof documents>;
 
@@ -20,7 +20,11 @@ const TYPE_LABELS: Record<string, string> = {
  * when nothing is linked. Clicking a document fetches its signed URL and
  * opens it in a new tab.
  */
-export function DocumentsSection({ documents }: { documents: Document[] }) {
+export function DocumentsSection({
+  documents,
+}: {
+  documents: Array<Document>;
+}) {
   const [open, setOpen] = useState(false);
   const [opening, setOpening] = useState<string | null>(null);
 
@@ -47,7 +51,11 @@ export function DocumentsSection({ documents }: { documents: Document[] }) {
         className="flex w-full items-center justify-between gap-2 text-xs font-medium text-[var(--sea-ink-soft)] transition hover:text-[var(--sea-ink)]"
       >
         <span className="flex items-center gap-1.5">
-          <FileText className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          <FileText
+            className="h-3.5 w-3.5"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
           {documents.length} {documents.length === 1 ? "document" : "documents"}
         </span>
         <ChevronDown
@@ -67,9 +75,13 @@ export function DocumentsSection({ documents }: { documents: Document[] }) {
               disabled={opening === doc.id}
               className="flex w-full items-center justify-between gap-2 rounded-lg bg-[var(--link-bg-hover)] px-3 py-1.5 text-left transition hover:bg-[var(--lagoon-deep)]/10 disabled:opacity-50"
             >
-              <span className="truncate text-sm text-[var(--sea-ink)]">{doc.filename}</span>
+              <span className="truncate text-sm text-[var(--sea-ink)]">
+                {doc.filename}
+              </span>
               <span className="shrink-0 text-xs text-[var(--sea-ink-soft)]">
-                {opening === doc.id ? "Opening…" : (TYPE_LABELS[doc.type] ?? doc.type)}
+                {opening === doc.id
+                  ? "Opening…"
+                  : (TYPE_LABELS[doc.type] ?? doc.type)}
               </span>
             </button>
           ))}

@@ -1,12 +1,16 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
-import { getHomeFn } from "@/server/home";
-import { listActivitiesFn, createActivityFn, deleteActivityFn } from "@/server/activity";
-import { DropdownMenu } from "@/components/DropdownMenu";
 import type { activities } from "@/db/schema";
 import type { InferSelectModel } from "drizzle-orm";
-import { ACTIVITY_TYPES } from "@/lib/activity";
 import type { ActivityType } from "@/lib/activity";
+import { getHomeFn } from "@/server/home";
+import {
+  createActivityFn,
+  deleteActivityFn,
+  listActivitiesFn,
+} from "@/server/activity";
+import { DropdownMenu } from "@/components/DropdownMenu";
+import { ACTIVITY_TYPES } from "@/lib/activity";
 
 type Activity = InferSelectModel<typeof activities>;
 
@@ -40,7 +44,7 @@ export const Route = createFileRoute("/_app/activities")({
 
       return {
         home,
-        activities: activitiesList as Activity[],
+        activities: activitiesList as Array<Activity>,
       };
     } catch (err) {
       if (err instanceof Error && err.message === "Not authenticated") {
@@ -57,7 +61,9 @@ function ActivitiesPage() {
   const [activities, setActivities] = useState(initialActivities);
   const [showForm, setShowForm] = useState(false);
   const [formType, setFormType] = useState<ActivityType>("other");
-  const [formDate, setFormDate] = useState(new Date().toISOString().split("T")[0]);
+  const [formDate, setFormDate] = useState(
+    new Date().toISOString().split("T")[0],
+  );
   const [formDescription, setFormDescription] = useState("");
   const [formNotes, setFormNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -102,7 +108,9 @@ function ActivitiesPage() {
         },
       });
       setActivities((prev) =>
-        [activity, ...prev].sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime()),
+        [activity, ...prev].sort(
+          (a, b) => b.timestamp.getTime() - a.timestamp.getTime(),
+        ),
       );
       setShowForm(false);
       setFormType("other");
@@ -171,7 +179,9 @@ function ActivitiesPage() {
 
       {showForm && (
         <section className="island-shell mt-8 rounded-2xl p-6">
-          <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">Log New Activity</h2>
+          <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">
+            Log New Activity
+          </h2>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label
@@ -235,7 +245,9 @@ function ActivitiesPage() {
                 className="mb-1.5 block text-sm font-medium text-[var(--sea-ink)]"
               >
                 Notes{" "}
-                <span className="text-sm font-normal text-[var(--sea-ink-soft)]">(optional)</span>
+                <span className="text-sm font-normal text-[var(--sea-ink-soft)]">
+                  (optional)
+                </span>
               </label>
               <textarea
                 id="activity-notes"
@@ -274,12 +286,17 @@ function ActivitiesPage() {
       )}
 
       <section className="mt-8">
-        <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">Timeline</h2>
+        <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">
+          Timeline
+        </h2>
 
         {/* Filters */}
         <div className="mb-6 flex flex-wrap items-center gap-3 rounded-lg border border-[var(--line)] bg-[var(--surface-strong)] p-4">
           <div className="flex items-center gap-2">
-            <label htmlFor="type-filter" className="text-sm font-medium text-[var(--sea-ink-soft)]">
+            <label
+              htmlFor="type-filter"
+              className="text-sm font-medium text-[var(--sea-ink-soft)]"
+            >
               Type:
             </label>
             <select
@@ -298,7 +315,10 @@ function ActivitiesPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <label htmlFor="date-from" className="text-sm font-medium text-[var(--sea-ink-soft)]">
+            <label
+              htmlFor="date-from"
+              className="text-sm font-medium text-[var(--sea-ink-soft)]"
+            >
               From:
             </label>
             <input
@@ -311,7 +331,10 @@ function ActivitiesPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <label htmlFor="date-to" className="text-sm font-medium text-[var(--sea-ink-soft)]">
+            <label
+              htmlFor="date-to"
+              className="text-sm font-medium text-[var(--sea-ink-soft)]"
+            >
               To:
             </label>
             <input
@@ -372,7 +395,9 @@ function ActivitiesPage() {
                         {activity.description}
                       </p>
                       {activity.notes && (
-                        <p className="mt-1 text-xs text-[var(--sea-ink-soft)]">{activity.notes}</p>
+                        <p className="mt-1 text-xs text-[var(--sea-ink-soft)]">
+                          {activity.notes}
+                        </p>
                       )}
                     </div>
 

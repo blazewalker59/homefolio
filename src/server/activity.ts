@@ -12,16 +12,16 @@
 
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import type { ActivityType } from "@/lib/activity";
 import { getHome } from "@/lib/home";
 import {
-  listActivities,
-  createActivity,
-  getActivity,
-  updateActivity,
-  deleteActivity,
   ACTIVITY_TYPES,
+  createActivity,
+  deleteActivity,
+  getActivity,
+  listActivities,
+  updateActivity,
 } from "@/lib/activity";
-import type { ActivityType } from "@/lib/activity";
 import { requireSessionUser } from "@/lib/auth/session";
 
 /**
@@ -29,12 +29,14 @@ import { requireSessionUser } from "@/lib/auth/session";
  *
  * Returns activities ordered by timestamp descending (newest first).
  */
-export const listActivitiesFn = createServerFn({ method: "GET" }).handler(async () => {
-  const user = await requireSessionUser();
-  const home = await getHome(user.id);
-  if (!home) return [];
-  return listActivities(home.id);
-});
+export const listActivitiesFn = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const user = await requireSessionUser();
+    const home = await getHome(user.id);
+    if (!home) return [];
+    return listActivities(home.id);
+  },
+);
 
 const createActivitySchema = z.object({
   type: z.enum(ACTIVITY_TYPES),
@@ -95,7 +97,8 @@ export const updateActivityFn = createServerFn({ method: "POST" })
       notes?: string | null;
     } = {};
     if (data.type !== undefined) updates.type = data.type as ActivityType;
-    if (data.timestamp !== undefined) updates.timestamp = new Date(data.timestamp);
+    if (data.timestamp !== undefined)
+      updates.timestamp = new Date(data.timestamp);
     if (data.description !== undefined) updates.description = data.description;
     if (data.notes !== undefined) updates.notes = data.notes;
 

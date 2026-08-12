@@ -1,19 +1,19 @@
-import { describe, it, expect, vi, beforeEach } from "vite-plus/test";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createActivity,
-  listActivities,
-  getActivity,
-  updateActivity,
   deleteActivity,
+  getActivity,
+  listActivities,
   logItemCreated,
   logItemMoved,
+  updateActivity,
 } from "@/lib/activity";
+
+import { getDb } from "@/db/client";
 
 vi.mock("@/db/client", () => ({
   getDb: vi.fn(),
 }));
-
-import { getDb } from "@/db/client";
 
 const mockGetDb = vi.mocked(getDb);
 
@@ -152,8 +152,12 @@ describe("listActivities", () => {
     const result = await listActivities("home-1");
 
     expect(result).toEqual(mockActivities);
-    expect(result[0].timestamp.getTime()).toBeGreaterThan(result[1].timestamp.getTime());
-    expect(result[1].timestamp.getTime()).toBeGreaterThan(result[2].timestamp.getTime());
+    expect(result[0].timestamp.getTime()).toBeGreaterThan(
+      result[1].timestamp.getTime(),
+    );
+    expect(result[1].timestamp.getTime()).toBeGreaterThan(
+      result[2].timestamp.getTime(),
+    );
   });
 });
 

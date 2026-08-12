@@ -12,29 +12,29 @@
 
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import type { TemplateField } from "@/db/schema";
 import { getHome } from "@/lib/home";
 import {
-  seedBuiltInTemplates,
-  listTemplates,
-  listCustomTemplates,
-  getTemplate,
   createCustomTemplate,
-  updateCustomTemplate,
-  deleteCustomTemplate,
   createItem,
+  deleteCustomTemplate,
+  deleteItem,
+  getItem,
+  getTemplate,
+  listCustomTemplates,
   listItems,
   listItemsByRoom,
   listItemsBySystemUnit,
-  getItem,
-  updateItem,
+  listTemplates,
   moveItem,
-  deleteItem,
+  seedBuiltInTemplates,
+  updateCustomTemplate,
+  updateItem,
 } from "@/lib/item";
 import { listRooms } from "@/lib/room";
-import { listSystems, listSystemUnits } from "@/lib/system";
+import { listSystemUnits, listSystems } from "@/lib/system";
 import { requireSessionUser } from "@/lib/auth/session";
 import { BUILT_IN_TEMPLATES } from "@/lib/item-templates";
-import type { TemplateField } from "@/db/schema";
 
 // Serializable field type for server functions.
 type SerializableFields = Record<string, string | number | boolean | null>;
@@ -44,33 +44,39 @@ type SerializableFields = Record<string, string | number | boolean | null>;
  *
  * Called on first run to populate the item_templates table.
  */
-export const seedTemplatesFn = createServerFn({ method: "POST" }).handler(async () => {
-  await requireSessionUser();
-  await seedBuiltInTemplates(BUILT_IN_TEMPLATES);
-  return { success: true };
-});
+export const seedTemplatesFn = createServerFn({ method: "POST" }).handler(
+  async () => {
+    await requireSessionUser();
+    await seedBuiltInTemplates(BUILT_IN_TEMPLATES);
+    return { success: true };
+  },
+);
 
 /**
  * List all item templates available for the current user's home.
  *
  * Returns built-in templates plus custom templates for the home.
  */
-export const listTemplatesFn = createServerFn({ method: "GET" }).handler(async () => {
-  const user = await requireSessionUser();
-  const home = await getHome(user.id);
-  if (!home) return [];
-  return listTemplates(home.id);
-});
+export const listTemplatesFn = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const user = await requireSessionUser();
+    const home = await getHome(user.id);
+    if (!home) return [];
+    return listTemplates(home.id);
+  },
+);
 
 /**
  * List custom templates for the current user's home.
  */
-export const listCustomTemplatesFn = createServerFn({ method: "GET" }).handler(async () => {
-  const user = await requireSessionUser();
-  const home = await getHome(user.id);
-  if (!home) return [];
-  return listCustomTemplates(home.id);
-});
+export const listCustomTemplatesFn = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const user = await requireSessionUser();
+    const home = await getHome(user.id);
+    if (!home) return [];
+    return listCustomTemplates(home.id);
+  },
+);
 
 const templateFieldSchema: z.ZodType<TemplateField> = z.lazy(() =>
   z.object({
@@ -132,7 +138,7 @@ export const updateCustomTemplateFn = createServerFn({ method: "POST" })
       name?: string;
       category?: string;
       description?: string | null;
-      fields?: TemplateField[];
+      fields?: Array<TemplateField>;
     } = {};
     if (data.name !== undefined) updates.name = data.name;
     if (data.category !== undefined) updates.category = data.category;
@@ -169,61 +175,79 @@ export const deleteCustomTemplateFn = createServerFn({ method: "POST" })
  * item (with relations), the room list, and the flat system-unit list.
  * Replaces the loader's parallel fetch + per-system unit waterfall.
  */
-export const getItemsPageFn = createServerFn({ method: "GET" }).handler(async () => {
-  const user = await requireSessionUser();
-  const home = await getHome(user.id);
-  if (!home) return { templates: [], items: [], rooms: [], systemUnits: [] };
+export const getItemsPageFn = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const user = await requireSessionUser();
+    const home = await getHome(user.id);
+    if (!home) return { templates: [], items: [], rooms: [], systemUnits: [] };
 
-  await seedBuiltInTemplates(BUILT_IN_TEMPLATES);
-  const [templates, allItems, roomsList, systemsList] = await Promise.all([
-    listTemplates(home.id),
-    listItems(home.id),
-    listRooms(home.id),
-    listSystems(home.id),
-  ]);
+    await seedBuiltInTemplates(BUILT_IN_TEMPLATES);
+    const [templates, allItems, roomsList, systemsList] = await Promise.all([
+      listTemplates(home.id),
+      listItems(home.id),
+      listRooms(home.id),
+      listSystems(home.id),
+    ]);
 
-  const unitsBySystem = await Promise.all(systemsList.map((s) => listSystemUnits(s.id)));
-  const systemUnits = unitsBySystem.flat();
+    const unitsBySystem = await Promise.all(
+      systemsList.map((s) => listSystemUnits(s.id)),
+    );
+    const systemUnits = unitsBySystem.flat();
 
-  return {
-    templates,
-    items: allItems as Array<(typeof allItems)[number] & { fields: SerializableFields }>,
-    rooms: roomsList,
-    systemUnits,
-  };
-});
+    return {
+      templates,
+      items: allItems as Array<
+        (typeof allItems)[number] & { fields: SerializableFields }
+      >,
+      rooms: roomsList,
+      systemUnits,
+    };
+  },
+);
 
 /**
  * List all items for the current user's home.
  */
-export const listItemsFn = createServerFn({ method: "GET" }).handler(async () => {
-  const user = await requireSessionUser();
-  const home = await getHome(user.id);
-  if (!home) return [];
-  const items = await listItems(home.id);
-  return items as Array<(typeof items)[number] & { fields: SerializableFields }>;
-});
+export const listItemsFn = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const user = await requireSessionUser();
+    const home = await getHome(user.id);
+    if (!home) return [];
+    const items = await listItems(home.id);
+    return items as Array<
+      (typeof items)[number] & { fields: SerializableFields }
+    >;
+  },
+);
 
 /**
  * List items by room.
  */
 export const listItemsByRoomFn = createServerFn({ method: "GET" })
-  .inputValidator((raw: unknown) => z.object({ roomId: z.string().uuid() }).parse(raw))
+  .inputValidator((raw: unknown) =>
+    z.object({ roomId: z.string().uuid() }).parse(raw),
+  )
   .handler(async ({ data }) => {
     await requireSessionUser();
     const items = await listItemsByRoom(data.roomId);
-    return items as Array<(typeof items)[number] & { fields: SerializableFields }>;
+    return items as Array<
+      (typeof items)[number] & { fields: SerializableFields }
+    >;
   });
 
 /**
  * List items by system unit.
  */
 export const listItemsBySystemUnitFn = createServerFn({ method: "GET" })
-  .inputValidator((raw: unknown) => z.object({ systemUnitId: z.string().uuid() }).parse(raw))
+  .inputValidator((raw: unknown) =>
+    z.object({ systemUnitId: z.string().uuid() }).parse(raw),
+  )
   .handler(async ({ data }) => {
     await requireSessionUser();
     const items = await listItemsBySystemUnit(data.systemUnitId);
-    return items as Array<(typeof items)[number] & { fields: SerializableFields }>;
+    return items as Array<
+      (typeof items)[number] & { fields: SerializableFields }
+    >;
   });
 
 const createItemSchema = z.object({
@@ -231,7 +255,10 @@ const createItemSchema = z.object({
   name: z.string().min(1, "Item name is required"),
   roomId: z.string().uuid().nullable().optional(),
   systemUnitId: z.string().uuid().nullable().optional(),
-  fields: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])),
+  fields: z.record(
+    z.string(),
+    z.union([z.string(), z.number(), z.boolean(), z.null()]),
+  ),
 });
 
 /**
@@ -266,7 +293,9 @@ export const createItemFn = createServerFn({ method: "POST" })
  * Get an item by ID.
  */
 export const getItemFn = createServerFn({ method: "GET" })
-  .inputValidator((raw: unknown) => z.object({ itemId: z.string().uuid() }).parse(raw))
+  .inputValidator((raw: unknown) =>
+    z.object({ itemId: z.string().uuid() }).parse(raw),
+  )
   .handler(async ({ data }) => {
     await requireSessionUser();
     const item = await getItem(data.itemId);
@@ -278,7 +307,12 @@ const updateItemSchema = z.object({
   name: z.string().min(1).optional(),
   roomId: z.string().uuid().nullable().optional(),
   systemUnitId: z.string().uuid().nullable().optional(),
-  fields: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),
+  fields: z
+    .record(
+      z.string(),
+      z.union([z.string(), z.number(), z.boolean(), z.null()]),
+    )
+    .optional(),
 });
 
 /**
@@ -301,8 +335,10 @@ export const updateItemFn = createServerFn({ method: "POST" })
     } = {};
     if (data.name !== undefined) updates.name = data.name;
     if (data.roomId !== undefined) updates.roomId = data.roomId;
-    if (data.systemUnitId !== undefined) updates.systemUnitId = data.systemUnitId;
-    if (data.fields !== undefined) updates.fields = data.fields as Record<string, unknown>;
+    if (data.systemUnitId !== undefined)
+      updates.systemUnitId = data.systemUnitId;
+    if (data.fields !== undefined)
+      updates.fields = data.fields as Record<string, unknown>;
 
     const updated = await updateItem(data.itemId, updates);
     return updated as typeof updated & { fields: SerializableFields };

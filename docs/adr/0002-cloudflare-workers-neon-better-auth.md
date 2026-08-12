@@ -4,7 +4,12 @@ Date: 2026-06-02
 
 ## Status
 
-Accepted
+Partially superseded by
+[ADR 0004](./0004-cloudflare-d1-and-bun-vite-toolchain.md).
+
+The database (Neon Postgres) and deploy (Nitro `cloudflare-module` preset)
+decisions below were replaced by Cloudflare D1 and `@cloudflare/vite-plugin`.
+The Better Auth decision still stands.
 
 ## Context
 

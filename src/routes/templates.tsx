@@ -1,15 +1,15 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { Link, createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
+import type { InferSelectModel } from "drizzle-orm";
+import type { itemTemplates } from "@/db/schema";
 import { getHomeFn } from "@/server/home";
 import {
-  seedTemplatesFn,
-  listCustomTemplatesFn,
   createCustomTemplateFn,
-  updateCustomTemplateFn,
   deleteCustomTemplateFn,
+  listCustomTemplatesFn,
+  seedTemplatesFn,
+  updateCustomTemplateFn,
 } from "@/server/item";
-import { itemTemplates } from "@/db/schema";
-import type { InferSelectModel } from "drizzle-orm";
 
 type Template = InferSelectModel<typeof itemTemplates>;
 type FieldType = "text" | "number" | "date" | "select" | "boolean";
@@ -18,7 +18,7 @@ interface TemplateField {
   key: string;
   label: string;
   type: FieldType;
-  options?: string[];
+  options?: Array<string>;
   required?: boolean;
 }
 
@@ -54,7 +54,7 @@ function TemplatesPage() {
     name: string;
     category: string;
     description?: string;
-    fields: TemplateField[];
+    fields: Array<TemplateField>;
   }) {
     setPending(true);
     try {
@@ -74,13 +74,17 @@ function TemplatesPage() {
       name?: string;
       category?: string;
       description?: string;
-      fields?: TemplateField[];
+      fields?: Array<TemplateField>;
     },
   ) {
     setPending(true);
     try {
-      const updated = await updateCustomTemplateFn({ data: { templateId, ...data } });
-      setTemplates((prev) => prev.map((t) => (t.id === templateId ? updated : t)));
+      const updated = await updateCustomTemplateFn({
+        data: { templateId, ...data },
+      });
+      setTemplates((prev) =>
+        prev.map((t) => (t.id === templateId ? updated : t)),
+      );
       setEditingTemplate(null);
     } catch (err) {
       alert(err instanceof Error ? err.message : "Failed to update template");
@@ -96,7 +100,9 @@ function TemplatesPage() {
       await deleteCustomTemplateFn({ data: { templateId } });
       setTemplates((prev) => prev.filter((t) => t.id !== templateId));
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : "Failed to delete template");
+      setDeleteError(
+        err instanceof Error ? err.message : "Failed to delete template",
+      );
     } finally {
       setPending(false);
     }
@@ -114,7 +120,8 @@ function TemplatesPage() {
           Templates<span className="text-[var(--lagoon-deep)]">.</span>
         </h1>
         <p className="mb-8 max-w-2xl font-serif text-lg italic text-[var(--sea-ink-soft)] sm:text-xl">
-          Bespoke item templates for things not covered by the built-in catalogue.
+          Bespoke item templates for things not covered by the built-in
+          catalogue.
         </p>
 
         <div className="flex flex-wrap gap-3">
@@ -136,7 +143,10 @@ function TemplatesPage() {
       {deleteError && (
         <div className="mt-6 rounded-lg border border-[var(--danger-border)] bg-[var(--danger-bg)] px-4 py-3 text-sm text-[var(--danger-fg)]">
           {deleteError}
-          <button onClick={() => setDeleteError(null)} className="ml-2 font-semibold underline">
+          <button
+            onClick={() => setDeleteError(null)}
+            className="ml-2 font-semibold underline"
+          >
             Dismiss
           </button>
         </div>
@@ -177,7 +187,7 @@ function TemplatesPage() {
           initialName={editingTemplate.name}
           initialCategory={editingTemplate.category}
           initialDescription={editingTemplate.description ?? ""}
-          initialFields={editingTemplate.fields as TemplateField[]}
+          initialFields={editingTemplate.fields as Array<TemplateField>}
           onSubmit={(data) => handleUpdate(editingTemplate.id, data)}
           onCancel={() => setEditingTemplate(null)}
           pending={pending}
@@ -198,14 +208,18 @@ function TemplateCard({
   onDelete: () => void;
   pending: boolean;
 }) {
-  const fields = template.fields as TemplateField[];
+  const fields = template.fields as Array<TemplateField>;
 
   return (
     <article className="island-shell feature-card rise-in rounded-2xl p-5">
       <div className="mb-3 flex items-start justify-between">
         <div>
-          <h2 className="text-lg font-semibold text-[var(--sea-ink)]">{template.name}</h2>
-          <p className="text-xs text-[var(--sea-ink-soft)]">{template.category}</p>
+          <h2 className="text-lg font-semibold text-[var(--sea-ink)]">
+            {template.name}
+          </h2>
+          <p className="text-xs text-[var(--sea-ink-soft)]">
+            {template.category}
+          </p>
         </div>
         <span className="inline-flex rounded-full bg-[var(--lagoon-deep)]/10 px-2.5 py-0.5 text-xs font-medium text-[var(--lagoon-deep)]">
           Custom
@@ -213,7 +227,9 @@ function TemplateCard({
       </div>
 
       {template.description && (
-        <p className="mb-3 text-sm text-[var(--sea-ink-soft)]">{template.description}</p>
+        <p className="mb-3 text-sm text-[var(--sea-ink-soft)]">
+          {template.description}
+        </p>
       )}
 
       <div className="mb-3 border-t border-[var(--line)] pt-3">
@@ -271,12 +287,12 @@ function TemplateFormModal({
   initialName?: string;
   initialCategory?: string;
   initialDescription?: string;
-  initialFields?: TemplateField[];
+  initialFields?: Array<TemplateField>;
   onSubmit: (data: {
     name: string;
     category: string;
     description?: string;
-    fields: TemplateField[];
+    fields: Array<TemplateField>;
   }) => void;
   onCancel: () => void;
   pending: boolean;
@@ -284,7 +300,7 @@ function TemplateFormModal({
   const [name, setName] = useState(initialName ?? "");
   const [category, setCategory] = useState(initialCategory ?? "");
   const [description, setDescription] = useState(initialDescription ?? "");
-  const [fields, setFields] = useState<TemplateField[]>(
+  const [fields, setFields] = useState<Array<TemplateField>>(
     initialFields ?? [{ key: "", label: "", type: "text" }],
   );
 
@@ -321,13 +337,17 @@ function TemplateFormModal({
   }
 
   function updateField(index: number, updates: Partial<TemplateField>) {
-    setFields((prev) => prev.map((f, i) => (i === index ? { ...f, ...updates } : f)));
+    setFields((prev) =>
+      prev.map((f, i) => (i === index ? { ...f, ...updates } : f)),
+    );
   }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-6 shadow-lg">
-        <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">{title}</h2>
+        <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">
+          {title}
+        </h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="mb-2 block text-sm font-medium text-[var(--sea-ink)]">
@@ -344,7 +364,9 @@ function TemplateFormModal({
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium text-[var(--sea-ink)]">Category</label>
+            <label className="mb-2 block text-sm font-medium text-[var(--sea-ink)]">
+              Category
+            </label>
             <input
               type="text"
               value={category}
@@ -370,7 +392,9 @@ function TemplateFormModal({
 
           <div className="border-t border-[var(--line)] pt-4">
             <div className="mb-3 flex items-center justify-between">
-              <label className="text-sm font-medium text-[var(--sea-ink)]">Fields</label>
+              <label className="text-sm font-medium text-[var(--sea-ink)]">
+                Fields
+              </label>
               <button
                 type="button"
                 onClick={addField}
@@ -407,7 +431,11 @@ function TemplateFormModal({
               disabled={pending || !name.trim() || !category.trim()}
               className="flex-1 rounded-full bg-[var(--lagoon-deep)] px-6 py-3 text-sm font-semibold text-[var(--on-accent)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
             >
-              {pending ? "Saving…" : title === "Create Template" ? "Create" : "Save Changes"}
+              {pending
+                ? "Saving…"
+                : title === "Create Template"
+                  ? "Create"
+                  : "Save Changes"}
             </button>
           </div>
         </form>
@@ -427,7 +455,9 @@ function FieldEditor({
   onRemove: () => void;
   canRemove: boolean;
 }) {
-  const [optionsText, setOptionsText] = useState(field.options?.join(", ") ?? "");
+  const [optionsText, setOptionsText] = useState(
+    field.options?.join(", ") ?? "",
+  );
 
   function handleOptionsChange(value: string) {
     setOptionsText(value);

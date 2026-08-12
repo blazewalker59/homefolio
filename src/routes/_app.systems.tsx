@@ -1,21 +1,32 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
+import type { InferSelectModel } from "drizzle-orm";
+import type {
+  documents,
+  itemTemplates,
+  items,
+  systemUnits,
+  systems,
+} from "@/db/schema";
 import {
   createSystemFn,
-  updateSystemFn,
-  deleteSystemFn,
   createSystemUnitFn,
-  updateSystemUnitFn,
+  deleteSystemFn,
   deleteSystemUnitFn,
   getSystemsPageFn,
+  updateSystemFn,
+  updateSystemUnitFn,
 } from "@/server/system";
-import { listItemsBySystemUnitFn, createItemFn, updateItemFn, deleteItemFn } from "@/server/item";
+import {
+  createItemFn,
+  deleteItemFn,
+  listItemsBySystemUnitFn,
+  updateItemFn,
+} from "@/server/item";
 import { ItemFormModal } from "@/components/ItemFormModal";
 import { ItemDetailModal } from "@/components/ItemDetailModal";
 import { DocumentsSection } from "@/components/DocumentsSection";
 import { DropdownMenu } from "@/components/DropdownMenu";
-import { systems, systemUnits, itemTemplates, items, documents } from "@/db/schema";
-import type { InferSelectModel } from "drizzle-orm";
 
 type System = InferSelectModel<typeof systems>;
 type SystemUnit = InferSelectModel<typeof systemUnits>;
@@ -26,19 +37,19 @@ type ItemWithTemplate = InferSelectModel<typeof items> & {
 };
 
 interface SystemUnitWithItems extends SystemUnit {
-  items: ItemWithTemplate[];
+  items: Array<ItemWithTemplate>;
 }
 
 interface SystemWithUnits extends System {
-  units: SystemUnitWithItems[];
-  documents: Document[];
+  units: Array<SystemUnitWithItems>;
+  documents: Array<Document>;
 }
 
 export const Route = createFileRoute("/_app/systems")({
   loader: async () => {
     try {
       const { systems, templates } = await getSystemsPageFn();
-      return { systems: systems as SystemWithUnits[], templates };
+      return { systems: systems as Array<SystemWithUnits>, templates };
     } catch (err) {
       if (err instanceof Error && err.message === "Not authenticated") {
         throw redirect({ to: "/sign-in" });
@@ -65,7 +76,10 @@ function SystemsPage() {
     setPending(true);
     try {
       const newSystem = await createSystemFn({ data });
-      setSystems((prev) => [...prev, { ...newSystem, units: [], documents: [] }]);
+      setSystems((prev) => [
+        ...prev,
+        { ...newSystem, units: [], documents: [] },
+      ]);
       setShowCreate(false);
     } catch (err) {
       alert(err instanceof Error ? err.message : "Failed to create system");
@@ -78,7 +92,9 @@ function SystemsPage() {
     setPending(true);
     try {
       const updated = await updateSystemFn({ data: { systemId, ...data } });
-      setSystems((prev) => prev.map((s) => (s.id === systemId ? { ...s, ...updated } : s)));
+      setSystems((prev) =>
+        prev.map((s) => (s.id === systemId ? { ...s, ...updated } : s)),
+      );
       setEditingSystem(null);
     } catch (err) {
       alert(err instanceof Error ? err.message : "Failed to update system");
@@ -94,7 +110,9 @@ function SystemsPage() {
       await deleteSystemFn({ data: { systemId } });
       setSystems((prev) => prev.filter((s) => s.id !== systemId));
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : "Failed to delete system");
+      setDeleteError(
+        err instanceof Error ? err.message : "Failed to delete system",
+      );
     } finally {
       setPending(false);
     }
@@ -106,7 +124,9 @@ function SystemsPage() {
       const newUnit = await createSystemUnitFn({ data: { systemId, ...data } });
       setSystems((prev) =>
         prev.map((s) =>
-          s.id === systemId ? { ...s, units: [...s.units, { ...newUnit, items: [] }] } : s,
+          s.id === systemId
+            ? { ...s, units: [...s.units, { ...newUnit, items: [] }] }
+            : s,
         ),
       );
       setAddUnitSystem(null);
@@ -124,7 +144,9 @@ function SystemsPage() {
       setSystems((prev) =>
         prev.map((s) => ({
           ...s,
-          units: s.units.map((u) => (u.id === unitId ? { ...u, ...updated } : u)),
+          units: s.units.map((u) =>
+            u.id === unitId ? { ...u, ...updated } : u,
+          ),
         })),
       );
       setEditingUnit(null);
@@ -141,7 +163,9 @@ function SystemsPage() {
       await deleteSystemUnitFn({ data: { unitId } });
       setSystems((prev) =>
         prev.map((s) =>
-          s.id === systemId ? { ...s, units: s.units.filter((u) => u.id !== unitId) } : s,
+          s.id === systemId
+            ? { ...s, units: s.units.filter((u) => u.id !== unitId) }
+            : s,
         ),
       );
     } catch (err) {
@@ -162,12 +186,16 @@ function SystemsPage() {
     setPending(true);
     try {
       await createItemFn({ data: { ...data, systemUnitId: addItemUnitId } });
-      const updatedItems = await listItemsBySystemUnitFn({ data: { systemUnitId: addItemUnitId } });
+      const updatedItems = await listItemsBySystemUnitFn({
+        data: { systemUnitId: addItemUnitId },
+      });
       setSystems((prev) =>
         prev.map((s) => ({
           ...s,
           units: s.units.map((u) =>
-            u.id === addItemUnitId ? { ...u, items: updatedItems as ItemWithTemplate[] } : u,
+            u.id === addItemUnitId
+              ? { ...u, items: updatedItems as Array<ItemWithTemplate> }
+              : u,
           ),
         })),
       );
@@ -180,18 +208,25 @@ function SystemsPage() {
   }
 
   async function refreshUnitItems(systemUnitId: string) {
-    const updatedItems = await listItemsBySystemUnitFn({ data: { systemUnitId } });
+    const updatedItems = await listItemsBySystemUnitFn({
+      data: { systemUnitId },
+    });
     setSystems((prev) =>
       prev.map((s) => ({
         ...s,
         units: s.units.map((u) =>
-          u.id === systemUnitId ? { ...u, items: updatedItems as ItemWithTemplate[] } : u,
+          u.id === systemUnitId
+            ? { ...u, items: updatedItems as Array<ItemWithTemplate> }
+            : u,
         ),
       })),
     );
   }
 
-  async function handleUpdateItem(data: { name: string; fields: Record<string, unknown> }) {
+  async function handleUpdateItem(data: {
+    name: string;
+    fields: Record<string, unknown>;
+  }) {
     if (!viewingItem?.systemUnitId) return;
     setPending(true);
     try {
@@ -221,7 +256,9 @@ function SystemsPage() {
     }
   }
 
-  const addItemUnit = systems.flatMap((s) => s.units).find((u) => u.id === addItemUnitId);
+  const addItemUnit = systems
+    .flatMap((s) => s.units)
+    .find((u) => u.id === addItemUnitId);
   const viewingItemUnit = systems
     .flatMap((s) => s.units)
     .find((u) => u.id === viewingItem?.systemUnitId);
@@ -246,7 +283,10 @@ function SystemsPage() {
       {deleteError && (
         <div className="mt-6 rounded-lg border border-[var(--danger-border)] bg-[var(--danger-bg)] px-4 py-3 text-sm text-[var(--danger-fg)]">
           {deleteError}
-          <button onClick={() => setDeleteError(null)} className="ml-2 font-semibold underline">
+          <button
+            onClick={() => setDeleteError(null)}
+            className="ml-2 font-semibold underline"
+          >
             Dismiss
           </button>
         </div>
@@ -255,7 +295,8 @@ function SystemsPage() {
       {systems.length === 0 ? (
         <section className="island-shell mt-8 rounded-2xl p-8 text-center">
           <p className="text-sm text-[var(--sea-ink-soft)]">
-            No systems yet. Add your first system to track HVAC, electrical, plumbing, and more.
+            No systems yet. Add your first system to track HVAC, electrical,
+            plumbing, and more.
           </p>
         </section>
       ) : (
@@ -369,7 +410,9 @@ function SystemCard({
     <article className="island-shell feature-card rise-in relative rounded-2xl p-5">
       <div className="mb-3 flex items-start justify-between">
         <div>
-          <h2 className="text-lg font-semibold text-[var(--sea-ink)]">{system.name}</h2>
+          <h2 className="text-lg font-semibold text-[var(--sea-ink)]">
+            {system.name}
+          </h2>
           <p className="text-xs text-[var(--sea-ink-soft)]">
             {system.units.length} {system.units.length === 1 ? "unit" : "units"}
           </p>
@@ -378,7 +421,11 @@ function SystemCard({
           <DropdownMenu.Item onClick={onEdit} disabled={pending}>
             Edit
           </DropdownMenu.Item>
-          <DropdownMenu.Item onClick={onDelete} variant="danger" disabled={pending}>
+          <DropdownMenu.Item
+            onClick={onDelete}
+            variant="danger"
+            disabled={pending}
+          >
             Delete
           </DropdownMenu.Item>
         </DropdownMenu>
@@ -387,11 +434,19 @@ function SystemCard({
       {system.units.length > 0 && (
         <div className="mt-3 space-y-3 border-t border-[var(--line)] pt-3">
           {system.units.map((unit) => (
-            <div key={unit.id} className="rounded-lg bg-[var(--link-bg-hover)] p-3">
+            <div
+              key={unit.id}
+              className="rounded-lg bg-[var(--link-bg-hover)] p-3"
+            >
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-[var(--sea-ink)]">{unit.name}</span>
+                <span className="text-sm font-medium text-[var(--sea-ink)]">
+                  {unit.name}
+                </span>
                 <DropdownMenu>
-                  <DropdownMenu.Item onClick={() => onEditUnit(unit)} disabled={pending}>
+                  <DropdownMenu.Item
+                    onClick={() => onEditUnit(unit)}
+                    disabled={pending}
+                  >
                     Edit
                   </DropdownMenu.Item>
                   <DropdownMenu.Item
@@ -414,7 +469,9 @@ function SystemCard({
                       disabled={pending}
                       className="flex w-full items-center justify-between rounded bg-[var(--surface-strong)] px-2 py-1 text-left transition hover:bg-[var(--lagoon-deep)]/10 disabled:opacity-50"
                     >
-                      <span className="text-xs text-[var(--sea-ink)]">{item.name}</span>
+                      <span className="text-xs text-[var(--sea-ink)]">
+                        {item.name}
+                      </span>
                       {item.template && (
                         <span className="text-xs text-[var(--sea-ink-soft)]">
                           {item.template.category}
@@ -476,10 +533,15 @@ function NameFormModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="w-full max-w-md rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-6 shadow-lg">
-        <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">{title}</h2>
+        <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">
+          {title}
+        </h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="name" className="mb-2 block text-sm font-medium text-[var(--sea-ink)]">
+            <label
+              htmlFor="name"
+              className="mb-2 block text-sm font-medium text-[var(--sea-ink)]"
+            >
               Name
             </label>
             <input

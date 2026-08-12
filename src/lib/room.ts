@@ -10,9 +10,9 @@
  */
 
 import { eq } from "drizzle-orm";
+import { isValidRoomCategory } from "./room-categories";
 import { getDb } from "@/db/client";
 import { rooms } from "@/db/schema";
-import { isValidRoomCategory } from "./room-categories";
 
 /**
  * Create a new room in the given home.
@@ -20,7 +20,11 @@ import { isValidRoomCategory } from "./room-categories";
  * Validates that the category is in the known list. The room is appended
  * to the end of the sort order (max sortOrder + 1).
  */
-export async function createRoom(homeId: string, name: string, category: string) {
+export async function createRoom(
+  homeId: string,
+  name: string,
+  category: string,
+) {
   if (!isValidRoomCategory(category)) {
     throw new Error(`Invalid room category: ${category}`);
   }

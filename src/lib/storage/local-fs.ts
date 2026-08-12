@@ -11,7 +11,7 @@
  * `node:fs`) is dead-code-eliminated from the Cloudflare bundle.
  */
 
-import { mkdir, readFile, writeFile, unlink } from "node:fs/promises";
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { dirname, join, normalize } from "node:path";
 import type { StorageProvider } from "./types";
 
@@ -39,7 +39,10 @@ export class LocalFsStorageProvider implements StorageProvider {
   async download(key: string): Promise<ArrayBuffer | null> {
     try {
       const buf = await readFile(keyToPath(key));
-      return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
+      return buf.buffer.slice(
+        buf.byteOffset,
+        buf.byteOffset + buf.byteLength,
+      ) as ArrayBuffer;
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
       throw err;

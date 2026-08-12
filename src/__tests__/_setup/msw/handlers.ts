@@ -9,4 +9,4 @@ import type { RequestHandler } from "msw";
  * fully offline. Individual tests can still override per-call via
  * `server.use(...)`.
  */
-export const handlers: RequestHandler[] = [];
+export const handlers: Array<RequestHandler> = [];

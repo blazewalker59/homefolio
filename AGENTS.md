@@ -16,7 +16,7 @@ Single-context layout — `CONTEXT.md` at root, ADRs in `docs/adr/`. See `docs/a
 
 <!-- intent-skills:start -->
 
-# Skill mappings - load `use` with `pnpm dlx @tanstack/intent@latest load <use>`.
+# Skill mappings - load `use` with `bunx @tanstack/intent@latest load <use>`.
 
 skills:
 

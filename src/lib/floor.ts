@@ -72,7 +72,11 @@ export async function updateFloor(floorId: string, updates: { name?: string }) {
   }
 
   const db = await getDb();
-  const [updated] = await db.update(floors).set(set).where(eq(floors.id, floorId)).returning();
+  const [updated] = await db
+    .update(floors)
+    .set(set)
+    .where(eq(floors.id, floorId))
+    .returning();
 
   return updated;
 }
@@ -81,11 +85,14 @@ export async function updateFloor(floorId: string, updates: { name?: string }) {
  * Persist a new ordering of floors. `orderedIds` is the full list of a home's
  * floor IDs in the desired order; each floor's sort_order is set to its index.
  */
-export async function reorderFloors(orderedIds: string[]) {
+export async function reorderFloors(orderedIds: Array<string>) {
   const db = await getDb();
   await Promise.all(
     orderedIds.map((id, index) =>
-      db.update(floors).set({ sortOrder: index, updatedAt: new Date() }).where(eq(floors.id, id)),
+      db
+        .update(floors)
+        .set({ sortOrder: index, updatedAt: new Date() })
+        .where(eq(floors.id, id)),
     ),
   );
 }
