@@ -9,7 +9,7 @@
    offset "sticker" shadows. The cutaway house on the home screen uses the same
    palette (see src/lib/iso/palette.ts).
 
-   Fonts are self-hosted (@fontsource) so the PWA renders correctly offline:
+   Fonts are self-hosted (@fontsource) rather than loaded from a font CDN:
    Fraunces (display; the "soft" build carries the wght + SOFT axes) and Figtree (UI). Both OFL.
 
    The legacy variable NAMES (--sea-ink, --lagoon, --sand…) are kept so every

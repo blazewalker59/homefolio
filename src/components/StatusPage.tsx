@@ -66,8 +66,8 @@ export function ErrorPage({
       body={
         <>
           <p>
-            We couldn't open this part of the house. If you're offline, it'll be
-            back when you reconnect.
+            We couldn't open this part of the house. Check your connection and
+            try again.
           </p>
           <p className="mt-3 rounded-xl border-2 border-[var(--danger-border)] bg-[var(--danger-bg)] px-3 py-2 text-sm text-[var(--danger-fg)]">
             {message}
