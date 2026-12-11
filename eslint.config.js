@@ -42,10 +42,11 @@ export default [
       // value is non-nullable.
       "@typescript-eslint/no-unnecessary-condition": "off",
 
-      // Async functions without an await are usually intentional here — the
-      // server-fn handlers are uniformly async by contract, and `getDb()` is
-      // deliberately async on D1 despite awaiting nothing.
-      "@typescript-eslint/require-await": "warn",
+      // Async functions without an await are intentional here: the server-fn
+      // handlers are uniformly async by contract, and `getDb()` is
+      // deliberately async on D1 despite awaiting nothing. Off rather than
+      // "warn" because lint runs with --max-warnings 0.
+      "@typescript-eslint/require-await": "off",
 
       "no-shadow": "warn",
 

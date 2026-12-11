@@ -30,7 +30,6 @@ import { getCloudflareEnv } from "@/db/client";
  * Checks the Cloudflare request env first (secrets + vars), then
  * `process.env`. Returns `undefined` if neither has it.
  */
-// eslint-disable-next-line @typescript-eslint/require-await
 export async function getEnv(name: string): Promise<string | undefined> {
   try {
     const value = getCloudflareEnv()[name];

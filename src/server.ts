@@ -88,11 +88,27 @@ async function serveDocument(request: Request): Promise<Response> {
   });
 }
 
+/**
+ * Liveness + D1 reachability for the post-deploy smoke check. Unauthenticated
+ * and cheap: one `SELECT 1`, no user data, never cached.
+ */
+async function health(env: CloudflareEnv): Promise<Response> {
+  const headers = { "Cache-Control": "no-store" };
+  try {
+    await env.DB.prepare("SELECT 1").first();
+    return Response.json({ ok: true, db: "ok" }, { headers });
+  } catch {
+    return Response.json({ ok: false, db: "error" }, { status: 503, headers });
+  }
+}
+
 async function fetch(
   request: Request,
   env: CloudflareEnv,
   ctx: ExecutionContext,
 ): Promise<Response> {
+  if (new URL(request.url).pathname === "/health") return health(env);
+
   // Fallback for anything that escapes the ALS scope below.
   setWorkerEnv(env);
 

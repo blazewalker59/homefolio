@@ -18,8 +18,7 @@ import { createShape, linkShapeRoom, listShapesByHome } from "@/lib/shape";
 import { listTasks } from "@/lib/maintenance";
 import { listActivities } from "@/lib/activity";
 import { listDocumentsByHome } from "@/lib/document";
-import { BLUEPRINT_GRID, buildHouseLayout, packRooms } from "@/lib/iso/layout";
-import { bbox } from "@/lib/iso/geometry";
+import { planAutoArrange } from "@/lib/iso/layout";
 
 export interface HouseItem {
   id: string;
@@ -46,7 +45,8 @@ export interface HouseTask {
   roomId: string | null;
 }
 
-async function loadHouse(userId: string) {
+/** Exported for the real-D1 integration test; not a server function. */
+export async function loadHouse(userId: string) {
   const home = await getHome(userId);
   if (!home) return null;
   const [
@@ -202,57 +202,17 @@ export const autoArrangeRoomsFn = createServerFn({ method: "POST" })
     const house = await loadHouse(user.id);
     if (!house) throw new Error("No home found for this user");
     const homeId = house.home.id;
-    const layout = buildHouseLayout(house);
-    const toPoints = (poly: Array<{ x: number; y: number }>, dx = 0, dy = 0) =>
-      poly.map((p) => ({
-        x: (p.x + dx) * BLUEPRINT_GRID,
-        y: (p.y + dy) * BLUEPRINT_GRID,
-      }));
-
     let created = 0;
-    if (layout.source === "auto") {
-      const existing = new Map(
-        house.floors.map((f) => [f.name.toLowerCase(), f.id]),
-      );
-      for (const floor of layout.floors) {
-        let floorId = existing.get(floor.name.toLowerCase());
-        if (!floorId) floorId = (await createFloor(homeId, floor.name)).id;
-        for (const room of floor.rooms) {
-          if (!room.roomId) continue;
-          const shape = await createShape({
-            homeId,
-            floorId,
-            points: toPoints(room.polygon),
-            label: null,
-          });
-          await linkShapeRoom(shape.id, room.roomId);
-          created++;
-        }
-      }
-    } else if (layout.source === "blueprint" && layout.unplaced.length) {
-      const target = data.floorId ?? layout.defaultFloorId;
-      const floor = house.floors.find((f) => f.id === target);
-      if (!floor) throw new Error("Floor not found or access denied");
-      const onFloor = house.shapes
-        .filter((s) => s.floorId === floor.id)
-        .flatMap((s) => s.points);
-      const b = onFloor.length ? bbox(onFloor) : { minX: 0, maxY: 0 };
-      const dx = Math.round(b.minX / BLUEPRINT_GRID);
-      const dy = Math.round(b.maxY / BLUEPRINT_GRID) + 1;
-      for (const c of packRooms(layout.unplaced)) {
-        const poly = [
-          { x: c.x, y: c.y },
-          { x: c.x + c.w, y: c.y },
-          { x: c.x + c.w, y: c.y + c.d },
-          { x: c.x, y: c.y + c.d },
-        ];
+    for (const plan of planAutoArrange(house, data.floorId)) {
+      const floorId = plan.floorId ?? (await createFloor(homeId, plan.name)).id;
+      for (const s of plan.shapes) {
         const shape = await createShape({
           homeId,
-          floorId: floor.id,
-          points: toPoints(poly, dx, dy),
+          floorId,
+          points: s.points,
           label: null,
         });
-        await linkShapeRoom(shape.id, c.room.id);
+        await linkShapeRoom(shape.id, s.roomId);
         created++;
       }
     }

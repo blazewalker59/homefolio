@@ -17,6 +17,7 @@ declare global {
   namespace Cloudflare {
     interface Env {
       DB: D1Database;
+      DOCUMENTS_BUCKET: R2Bucket;
       TEST_MIGRATIONS: Array<D1Migration>;
     }
   }
