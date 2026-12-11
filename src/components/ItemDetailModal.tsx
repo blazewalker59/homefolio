@@ -49,7 +49,7 @@ export function ItemDetailModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-6 shadow-lg">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[1.4rem] border-2 border-[var(--line-strong)] bg-[var(--surface-strong)] p-6 shadow-[0_5px_0_var(--shadow-ink)]">
         <div className="mb-5 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-xl font-bold text-[var(--sea-ink)]">
@@ -177,7 +177,7 @@ export function ItemDetailModal({
             <button
               type="submit"
               disabled={pending || !name.trim()}
-              className="ml-auto rounded-full bg-[var(--lagoon-deep)] px-6 py-3 text-sm font-semibold text-[var(--on-accent)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+              className="btn-primary ml-auto px-6 py-3 text-sm"
             >
               {pending ? "Saving…" : "Save Changes"}
             </button>

@@ -150,7 +150,7 @@ export function DocumentUpload({
       <button
         type="submit"
         disabled={!file || uploading}
-        className="w-full rounded-full bg-[var(--lagoon-deep)] px-6 py-3 text-sm font-semibold text-[var(--on-accent)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
+        className="btn-primary w-full px-6 py-3 text-sm"
       >
         {uploading ? "Uploading..." : "Upload Document"}
       </button>

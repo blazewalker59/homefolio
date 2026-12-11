@@ -1,4 +1,4 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { Link, createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { InferSelectModel } from "drizzle-orm";
 import type { documents, itemTemplates, items, rooms } from "@/db/schema";
@@ -19,6 +19,9 @@ import { ItemFormModal } from "@/components/ItemFormModal";
 import { ItemDetailModal } from "@/components/ItemDetailModal";
 import { DocumentsSection } from "@/components/DocumentsSection";
 import { DropdownMenu } from "@/components/DropdownMenu";
+import { IsoHouse } from "@/components/iso/IsoHouse";
+import { roomSize } from "@/lib/iso/layout";
+import { rectPolygon } from "@/lib/iso/geometry";
 
 type Room = InferSelectModel<typeof rooms>;
 type Template = InferSelectModel<typeof itemTemplates>;
@@ -33,8 +36,11 @@ interface RoomWithItems extends Room {
 }
 
 export const Route = createFileRoute("/_app/rooms")({
-  validateSearch: (search: Record<string, unknown>): { focus?: string } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { focus?: string; add?: boolean } => ({
     focus: typeof search.focus === "string" ? search.focus : undefined,
+    add: search.add === true || search.add === "true" ? true : undefined,
   }),
   loader: async () => {
     try {
@@ -52,7 +58,7 @@ export const Route = createFileRoute("/_app/rooms")({
 
 function RoomsPage() {
   const { rooms: initialRooms, templates } = Route.useLoaderData();
-  const { focus } = Route.useSearch();
+  const { focus, add } = Route.useSearch();
   const [rooms, setRooms] = useState(initialRooms);
   const [highlightId, setHighlightId] = useState<string | null>(null);
 
@@ -67,7 +73,7 @@ function RoomsPage() {
     const t = setTimeout(() => setHighlightId(null), 2500);
     return () => clearTimeout(t);
   }, [focus]);
-  const [showCreate, setShowCreate] = useState(false);
+  const [showCreate, setShowCreate] = useState(!!add);
   const [editingRoom, setEditingRoom] = useState<Room | null>(null);
   const [addItemRoomId, setAddItemRoomId] = useState<string | null>(null);
   const [viewingItem, setViewingItem] = useState<ItemWithTemplate | null>(null);
@@ -200,14 +206,14 @@ function RoomsPage() {
     <main className="page-wrap px-4 pb-8 pt-6">
       <header className="rise-in mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-[var(--line)] pb-4">
         <div>
-          <p className="island-kicker mb-1">A field guide</p>
-          <h1 className="font-serif text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">
+          <p className="island-kicker mb-1">Every room in the house</p>
+          <h1 className="font-serif text-3xl font-bold text-[var(--sea-ink)] sm:text-4xl">
             Rooms
           </h1>
         </div>
         <button
           onClick={() => setShowCreate(true)}
-          className="rounded-sm bg-[var(--lagoon-deep)] px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--on-accent)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+          className="btn-primary px-4 py-2 text-sm"
         >
           Add Room
         </button>
@@ -311,6 +317,33 @@ function RoomCard({
   pending: boolean;
 }) {
   const category = getRoomCategory(room.category);
+  const [w, d] = roomSize(room.category);
+  const thumbFloors = [
+    {
+      id: `thumb-${room.id}`,
+      name: room.name,
+      virtual: true,
+      rooms: [
+        {
+          roomId: room.id,
+          shapeId: null,
+          name: room.name,
+          category: room.category,
+          polygon: rectPolygon(0, 0, w, d),
+        },
+      ],
+    },
+  ];
+  const thumbItems = new Map([
+    [
+      room.id,
+      room.items.map((i) => ({
+        id: i.id,
+        name: i.name,
+        templateCategory: i.template?.category ?? null,
+      })),
+    ],
+  ]);
 
   return (
     <article
@@ -319,10 +352,32 @@ function RoomCard({
         highlighted ? "ring-2 ring-[var(--lagoon-deep)] ring-offset-2" : ""
       }`}
     >
+      <Link
+        to="/rooms/$roomId"
+        params={{ roomId: room.id }}
+        tabIndex={-1}
+        aria-hidden="true"
+        className="-mx-2 -mt-2 mb-2 block rounded-xl bg-[var(--sand)] px-6 py-2"
+      >
+        <IsoHouse
+          floors={thumbFloors}
+          isolated
+          labels="none"
+          itemsByRoom={thumbItems}
+          maxHeight="130px"
+          ariaLabel=""
+        />
+      </Link>
       <div className="mb-3 flex items-start justify-between">
         <div>
-          <h2 className="text-lg font-semibold text-[var(--sea-ink)]">
-            {room.name}
+          <h2 className="font-serif text-xl font-bold text-[var(--sea-ink)]">
+            <Link
+              to="/rooms/$roomId"
+              params={{ roomId: room.id }}
+              className="text-[var(--sea-ink)] no-underline hover:underline"
+            >
+              {room.name}
+            </Link>
           </h2>
           {category && (
             <p className="text-xs text-[var(--sea-ink-soft)]">
@@ -331,10 +386,7 @@ function RoomCard({
           )}
         </div>
         <div className="flex items-center gap-2">
-          <span
-            className="inline-flex rounded-full bg-[var(--lagoon-deep)]/10 px-2.5 py-0.5 text-xs font-medium text-[var(--lagoon-deep)]"
-            data-room-category={room.category}
-          >
+          <span className="badge" data-room-category={room.category}>
             {category?.label ?? room.category}
           </span>
           <DropdownMenu>
@@ -415,7 +467,7 @@ function RoomFormModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-6 shadow-lg">
+      <div className="w-full max-w-md rounded-[1.4rem] border-2 border-[var(--line-strong)] bg-[var(--surface-strong)] p-6 shadow-[0_5px_0_var(--shadow-ink)]">
         <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">
           {title}
         </h2>
@@ -464,14 +516,14 @@ function RoomFormModal({
               type="button"
               onClick={onCancel}
               disabled={pending}
-              className="flex-1 rounded-full border border-[var(--line)] bg-[var(--surface-strong)] px-6 py-3 text-sm font-semibold text-[var(--sea-ink)] transition hover:bg-[var(--link-bg-hover)] disabled:opacity-50"
+              className="btn-secondary flex-1 px-6 py-3 text-sm"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={pending || !name.trim()}
-              className="flex-1 rounded-full bg-[var(--lagoon-deep)] px-6 py-3 text-sm font-semibold text-[var(--on-accent)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+              className="btn-primary flex-1 px-6 py-3 text-sm"
             >
               {pending
                 ? "Saving…"

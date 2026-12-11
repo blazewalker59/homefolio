@@ -43,7 +43,7 @@ export const Route = createFileRoute("/templates")({
 });
 
 function TemplatesPage() {
-  const { home, templates: initialTemplates } = Route.useLoaderData();
+  const { templates: initialTemplates } = Route.useLoaderData();
   const [templates, setTemplates] = useState(initialTemplates);
   const [showCreate, setShowCreate] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
@@ -109,32 +109,25 @@ function TemplatesPage() {
   }
 
   return (
-    <main className="page-wrap px-4 pb-8 pt-14">
-      <section className="rise-in border-b border-[var(--line)] pb-10 sm:pb-12">
-        <div className="mb-6 flex items-center justify-between text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-[var(--sea-ink-soft)]">
-          <span>{home.name || "My Home"}</span>
-          <span className="font-mono text-[var(--lagoon-deep)]">Appendix</span>
-        </div>
-        <p className="island-kicker mb-4">Custom typography</p>
-        <h1 className="display-title mb-5 max-w-3xl text-5xl text-[var(--sea-ink)] sm:text-7xl">
-          Templates<span className="text-[var(--lagoon-deep)]">.</span>
+    <main id="main" className="page-wrap px-0 pb-28 pt-6 lg:pb-8">
+      <section className="pb-8">
+        <p className="island-kicker mb-2">Your own kinds of things</p>
+        <h1 className="mb-3 font-serif text-4xl font-bold sm:text-5xl">
+          Templates
         </h1>
-        <p className="mb-8 max-w-2xl font-serif text-lg italic text-[var(--sea-ink-soft)] sm:text-xl">
-          Bespoke item templates for things not covered by the built-in
-          catalogue.
+        <p className="mb-6 max-w-2xl text-lg text-[var(--sea-ink-soft)]">
+          Custom templates for things the built-in list doesn't cover — fields
+          you choose, reused every time.
         </p>
 
         <div className="flex flex-wrap gap-3">
           <button
             onClick={() => setShowCreate(true)}
-            className="rounded-sm bg-[var(--lagoon-deep)] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--on-accent)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+            className="btn-primary px-5 py-2.5 text-sm"
           >
             Create Template
           </button>
-          <Link
-            to="/items"
-            className="rounded-sm border border-[var(--line)] bg-[var(--surface-strong)] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--sea-ink)] transition hover:border-[var(--lagoon-deep)] hover:text-[var(--lagoon-deep)]"
-          >
+          <Link to="/items" className="btn-secondary px-5 py-2.5 text-sm">
             Back to Items
           </Link>
         </div>
@@ -221,9 +214,7 @@ function TemplateCard({
             {template.category}
           </p>
         </div>
-        <span className="inline-flex rounded-full bg-[var(--lagoon-deep)]/10 px-2.5 py-0.5 text-xs font-medium text-[var(--lagoon-deep)]">
-          Custom
-        </span>
+        <span className="badge">Custom</span>
       </div>
 
       {template.description && (
@@ -344,7 +335,7 @@ function TemplateFormModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-6 shadow-lg">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[1.4rem] border-2 border-[var(--line-strong)] bg-[var(--surface-strong)] p-6 shadow-[0_5px_0_var(--shadow-ink)]">
         <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">
           {title}
         </h2>
@@ -422,14 +413,14 @@ function TemplateFormModal({
               type="button"
               onClick={onCancel}
               disabled={pending}
-              className="flex-1 rounded-full border border-[var(--line)] bg-[var(--surface-strong)] px-6 py-3 text-sm font-semibold text-[var(--sea-ink)] transition hover:bg-[var(--link-bg-hover)] disabled:opacity-50"
+              className="btn-secondary flex-1 px-6 py-3 text-sm"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={pending || !name.trim() || !category.trim()}
-              className="flex-1 rounded-full bg-[var(--lagoon-deep)] px-6 py-3 text-sm font-semibold text-[var(--on-accent)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+              className="btn-primary flex-1 px-6 py-3 text-sm"
             >
               {pending
                 ? "Saving…"

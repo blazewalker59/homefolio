@@ -1,448 +1,566 @@
-@import url("https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;0,900;1,500&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap");
+@import "@fontsource-variable/fraunces/soft.css";
+@import "@fontsource-variable/figtree";
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
-@theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Playfair Display", Georgia, "Times New Roman", serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
-}
-
 /* ---------------------------------------------------------------------------
-   Homefolio — Forest & Cream palette
-   A home-y field journal: soft off-white cream paper, deep forest-green
-   accents, hairline rules, and high-contrast Playfair Display headings. Light
-   is canonical; dark is a forest-night alternate. The CSS variable names are
-   kept stable from the previous theme so every existing callsite inherits the
-   new look without markup changes — only the *values* moved. (Names like
-   --lagoon / --sand are historical — read them as the accent / panel tokens.)
+   Homefolio — "Dollhouse" design system
+   Warm paper, terracotta, butter and sage, with chunky ink outlines and small
+   offset "sticker" shadows. The cutaway house on the home screen uses the same
+   palette (see src/lib/iso/palette.ts).
+
+   Fonts are self-hosted (@fontsource) so the PWA renders correctly offline:
+   Fraunces (display; the "soft" build carries the wght + SOFT axes) and Figtree (UI). Both OFL.
+
+   The legacy variable NAMES (--sea-ink, --lagoon, --sand…) are kept so every
+   existing callsite inherits the new look; read them as:
+     --sea-ink       primary text (ink)
+     --sea-ink-soft  secondary text
+     --lagoon        accent (terracotta)
+     --lagoon-deep   accent for text + filled buttons (AA on paper and on white)
+     --sand          warm panel
    --------------------------------------------------------------------------- */
 
-/* Light (canonical) — off-white cream paper -------------------------------- */
+@theme {
+  --font-sans:
+    "Figtree Variable", "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-serif:
+    "Fraunces Variable", "Fraunces", Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Softer, rounder corners across the app. */
+  --radius-sm: 0.55rem;
+  --radius-md: 0.7rem;
+  --radius-lg: 0.9rem;
+  --radius-xl: 1.1rem;
+  --radius-2xl: 1.35rem;
+
+  --color-terra: #e0603a;
+  --color-terra-deep: #b4432a;
+  --color-butter: #f3c969;
+  --color-sage: #7fa88a;
+  --color-ink: #2b2520;
+  --color-paper: #fbf4e9;
+}
+
+/* Light (canonical) — warm paper ------------------------------------------ */
 :root {
+  --ink: #2b2520;
+  --paper: #fbf4e9;
+  --paper-2: #f4e9d8;
+  --card: #fffbf4;
+  --terra: #e0603a;
+  --terra-deep: #b4432a;
+  --butter: #f3c969;
+  --sage: #7fa88a;
+  --sky: #a8c8e8;
+  --shadow-ink: #2b2520;
+
   /* text */
-  --sea-ink: #1b211c; /* deep forest charcoal, primary text */
-  --sea-ink-soft: #5c6a5f; /* sage graphite */
+  --sea-ink: #2b2520;
+  --sea-ink-soft: #6a5d52;
 
-  /* accents (forest green family) */
-  --lagoon: #3f8059; /* forest green, primary accent */
-  --lagoon-deep: #2c5e42; /* deep forest, pressed/active */
-  --palm: #2c5e42; /* eyebrow green — same as lagoon-deep */
+  /* accents */
+  --lagoon: #e0603a;
+  --lagoon-deep: #b4432a;
+  --palm: #b4432a;
 
-  /* surface tones */
-  --sand: #ece9dd; /* warm panel */
-  --foam: #fbfaf4; /* lighter cream */
-  --bg-base: #f5f3ea; /* off-white cream, page ground */
+  /* surfaces */
+  --sand: #f4e9d8;
+  --foam: #fffbf4;
+  --bg-base: #fbf4e9;
 
-  --surface: rgba(253, 252, 248, 0.85);
-  --surface-strong: rgba(253, 252, 248, 0.97);
-  --line: rgba(27, 33, 28, 0.14);
-  --inset-glint: rgba(255, 255, 255, 0.85);
+  --surface: rgba(255, 251, 244, 0.9);
+  --surface-strong: #fffbf4;
+  --line: rgba(43, 37, 32, 0.16);
+  --line-strong: #2b2520;
+  --inset-glint: rgba(255, 255, 255, 0.7);
 
-  --kicker: var(--palm);
-  --header-bg: rgba(251, 250, 244, 0.88);
-  --chip-bg: rgba(253, 252, 248, 0.85);
-  --chip-line: rgba(44, 94, 66, 0.26);
-  --link-bg-hover: rgba(214, 224, 210, 0.6);
+  --kicker: var(--terra-deep);
+  --header-bg: rgba(251, 244, 233, 0.9);
+  --chip-bg: #fffbf4;
+  --chip-line: rgba(43, 37, 32, 0.3);
+  --link-bg-hover: #f4e9d8;
 
-  --hero-a: rgba(63, 128, 89, 0.12);
-  --hero-b: rgba(27, 33, 28, 0.05);
-  --hero-c: rgba(63, 128, 89, 0.07);
+  --hero-a: rgba(224, 96, 58, 0.08);
+  --hero-b: rgba(43, 37, 32, 0.04);
+  --hero-c: rgba(127, 168, 138, 0.1);
 
-  /* interactive primitives */
-  --on-accent: #f6f9f3; /* near-white text on a green-filled surface */
-  --btn-primary-bg: var(--lagoon-deep);
-  --btn-primary-bg-hover: #224b34;
-  --btn-primary-text: var(--on-accent);
-  --btn-secondary-bg: rgba(253, 252, 248, 0.76);
-  --btn-secondary-bg-hover: rgba(253, 252, 248, 0.97);
+  --on-accent: #ffffff;
+  --btn-primary-bg: #b4432a;
+  --btn-primary-bg-hover: #9d3a24;
+  --btn-primary-text: #ffffff;
+  --btn-secondary-bg: #fffbf4;
+  --btn-secondary-bg-hover: #f4e9d8;
   --btn-secondary-text: var(--sea-ink);
-  --btn-secondary-border: var(--line);
+  --btn-secondary-border: var(--line-strong);
 
-  --input-bg: rgba(253, 252, 248, 0.88);
-  --input-border: var(--line);
-  --input-border-focus: var(--lagoon-deep);
-  --focus-ring: rgba(63, 128, 89, 0.28);
+  --input-bg: #ffffff;
+  --input-border: rgba(43, 37, 32, 0.62);
+  --input-border-focus: #2b2520;
+  --focus-ring: rgba(224, 96, 58, 0.35);
+  --focus-outline: #b4432a;
 
-  --selection-bg: rgba(63, 128, 89, 0.26);
+  --selection-bg: rgba(243, 201, 105, 0.55);
 
-  /* danger (light) */
-  --danger-bg: rgba(180, 60, 40, 0.08);
-  --danger-border: rgba(180, 60, 40, 0.32);
-  --danger-fg: #9a3320;
-  --danger-bg-hover: rgba(180, 60, 40, 0.14);
+  --danger-bg: rgba(180, 67, 42, 0.08);
+  --danger-border: rgba(180, 67, 42, 0.4);
+  --danger-fg: #9d3a24;
+  --danger-bg-hover: rgba(180, 67, 42, 0.14);
+
+  --dots: rgba(43, 37, 32, 0.12);
 }
 
-/* Dark (forest night alternate) ------------------------------------------- */
+/* Dark — "lights off in the dollhouse" ------------------------------------ */
 :root[data-theme="dark"] {
-  --sea-ink: #e7ece1;
-  --sea-ink-soft: #98a594;
+  --ink: #f6ecdd;
+  --paper: #1e1a17;
+  --paper-2: #2a2420;
+  --card: #26211d;
+  --shadow-ink: #0d0b09;
 
-  --lagoon: #5fb185;
-  --lagoon-deep: #54a679;
-  --palm: #5fb185;
+  --sea-ink: #f6ecdd;
+  --sea-ink-soft: #b8ada3;
 
-  --sand: #1a221b;
-  --foam: #141a15;
-  --bg-base: #0f140f;
+  --lagoon: #f0845f;
+  --lagoon-deep: #f0a27f;
+  --palm: #f0a27f;
 
-  --surface: rgba(22, 29, 23, 0.82);
-  --surface-strong: rgba(28, 36, 29, 0.94);
-  --line: rgba(231, 236, 225, 0.15);
-  --inset-glint: rgba(231, 236, 225, 0.05);
+  --sand: #2a2420;
+  --foam: #26211d;
+  --bg-base: #1e1a17;
 
-  --kicker: var(--palm);
-  --header-bg: rgba(14, 19, 14, 0.86);
-  --chip-bg: rgba(28, 36, 29, 0.78);
-  --chip-line: rgba(95, 177, 133, 0.32);
-  --link-bg-hover: rgba(38, 48, 39, 0.84);
+  --surface: rgba(38, 33, 29, 0.92);
+  --surface-strong: #26211d;
+  --line: rgba(246, 236, 221, 0.16);
+  --line-strong: #6a5d52;
+  --inset-glint: rgba(246, 236, 221, 0.04);
 
-  --hero-a: rgba(95, 177, 133, 0.14);
-  --hero-b: rgba(231, 236, 225, 0.04);
-  --hero-c: rgba(95, 177, 133, 0.08);
+  --kicker: #f0a27f;
+  --header-bg: rgba(30, 26, 23, 0.9);
+  --chip-bg: #26211d;
+  --chip-line: rgba(246, 236, 221, 0.3);
+  --link-bg-hover: #2f2924;
 
-  --on-accent: #0f140f;
-  --btn-primary-bg: var(--lagoon);
-  --btn-primary-bg-hover: #6fc295;
-  --btn-primary-text: var(--on-accent);
-  --btn-secondary-bg: rgba(28, 36, 29, 0.7);
-  --btn-secondary-bg-hover: rgba(38, 48, 39, 0.92);
-  --btn-secondary-text: var(--sea-ink);
-  --btn-secondary-border: var(--line);
+  --hero-a: rgba(240, 132, 95, 0.1);
+  --hero-b: rgba(246, 236, 221, 0.03);
+  --hero-c: rgba(127, 168, 138, 0.08);
 
-  --input-bg: rgba(14, 19, 14, 0.6);
-  --input-border: var(--line);
-  --input-border-focus: var(--lagoon);
-  --focus-ring: rgba(95, 177, 133, 0.32);
+  --on-accent: #1e1a17;
+  --btn-primary-bg: #f0845f;
+  --btn-primary-bg-hover: #f59a79;
+  --btn-primary-text: #1e1a17;
+  --btn-secondary-bg: #26211d;
+  --btn-secondary-bg-hover: #2f2924;
+  --btn-secondary-border: #6a5d52;
 
-  --selection-bg: rgba(95, 177, 133, 0.28);
+  --input-bg: #1a1613;
+  --input-border: rgba(246, 236, 221, 0.5);
+  --input-border-focus: #f6ecdd;
+  --focus-ring: rgba(240, 132, 95, 0.35);
+  --focus-outline: #f0a27f;
 
-  /* danger (dark) */
-  --danger-bg: rgba(220, 110, 90, 0.14);
-  --danger-border: rgba(220, 110, 90, 0.38);
-  --danger-fg: #e89a82;
-  --danger-bg-hover: rgba(220, 110, 90, 0.22);
+  --selection-bg: rgba(240, 132, 95, 0.35);
+
+  --danger-bg: rgba(240, 132, 95, 0.12);
+  --danger-border: rgba(240, 132, 95, 0.4);
+  --danger-fg: #f5a98c;
+  --danger-bg-hover: rgba(240, 132, 95, 0.2);
+
+  --dots: rgba(246, 236, 221, 0.08);
 }
 
-/* Auto (system) — when no explicit theme is set, inherit OS preference.
-   Default tokens above are LIGHT, so the dark overrides only fire when the
-   OS is dark and the user hasn't pinned a mode. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --sea-ink: #e7ece1;
-    --sea-ink-soft: #98a594;
-
-    --lagoon: #5fb185;
-    --lagoon-deep: #54a679;
-    --palm: #5fb185;
-
-    --sand: #1a221b;
-    --foam: #141a15;
-    --bg-base: #0f140f;
-
-    --surface: rgba(22, 29, 23, 0.82);
-    --surface-strong: rgba(28, 36, 29, 0.94);
-    --line: rgba(231, 236, 225, 0.15);
-    --inset-glint: rgba(231, 236, 225, 0.05);
-
-    --kicker: var(--palm);
-    --header-bg: rgba(14, 19, 14, 0.86);
-    --chip-bg: rgba(28, 36, 29, 0.78);
-    --chip-line: rgba(95, 177, 133, 0.32);
-    --link-bg-hover: rgba(38, 48, 39, 0.84);
-
-    --hero-a: rgba(95, 177, 133, 0.14);
-    --hero-b: rgba(231, 236, 225, 0.04);
-    --hero-c: rgba(95, 177, 133, 0.08);
-
-    --on-accent: #0f140f;
-    --btn-primary-bg: var(--lagoon);
-    --btn-primary-bg-hover: #6fc295;
-    --btn-primary-text: var(--on-accent);
-    --btn-secondary-bg: rgba(28, 36, 29, 0.7);
-    --btn-secondary-bg-hover: rgba(38, 48, 39, 0.92);
-    --btn-secondary-text: var(--sea-ink);
-    --btn-secondary-border: var(--line);
-
-    --input-bg: rgba(14, 19, 14, 0.6);
-    --input-border: var(--line);
-    --input-border-focus: var(--lagoon);
-    --focus-ring: rgba(95, 177, 133, 0.32);
-
-    --selection-bg: rgba(95, 177, 133, 0.28);
-
-    --danger-bg: rgba(220, 110, 90, 0.14);
-    --danger-border: rgba(220, 110, 90, 0.38);
-    --danger-fg: #e89a82;
-    --danger-bg-hover: rgba(220, 110, 90, 0.22);
+    --ink: #f6ecdd;
+    --paper: #1e1a17;
+    --paper-2: #2a2420;
+    --card: #26211d;
+    --shadow-ink: #0d0b09;
+    --sea-ink: #f6ecdd;
+    --sea-ink-soft: #b8ada3;
+    --lagoon: #f0845f;
+    --lagoon-deep: #f0a27f;
+    --palm: #f0a27f;
+    --sand: #2a2420;
+    --foam: #26211d;
+    --bg-base: #1e1a17;
+    --surface: rgba(38, 33, 29, 0.92);
+    --surface-strong: #26211d;
+    --line: rgba(246, 236, 221, 0.16);
+    --line-strong: #6a5d52;
+    --inset-glint: rgba(246, 236, 221, 0.04);
+    --kicker: #f0a27f;
+    --header-bg: rgba(30, 26, 23, 0.9);
+    --chip-bg: #26211d;
+    --chip-line: rgba(246, 236, 221, 0.3);
+    --link-bg-hover: #2f2924;
+    --hero-a: rgba(240, 132, 95, 0.1);
+    --hero-b: rgba(246, 236, 221, 0.03);
+    --hero-c: rgba(127, 168, 138, 0.08);
+    --on-accent: #1e1a17;
+    --btn-primary-bg: #f0845f;
+    --btn-primary-bg-hover: #f59a79;
+    --btn-primary-text: #1e1a17;
+    --btn-secondary-bg: #26211d;
+    --btn-secondary-bg-hover: #2f2924;
+    --btn-secondary-border: #6a5d52;
+    --input-bg: #1a1613;
+    --input-border: rgba(246, 236, 221, 0.5);
+    --input-border-focus: #f6ecdd;
+    --focus-ring: rgba(240, 132, 95, 0.35);
+    --focus-outline: #f0a27f;
+    --selection-bg: rgba(240, 132, 95, 0.35);
+    --danger-bg: rgba(240, 132, 95, 0.12);
+    --danger-border: rgba(240, 132, 95, 0.4);
+    --danger-fg: #f5a98c;
+    --danger-bg-hover: rgba(240, 132, 95, 0.2);
+    --dots: rgba(246, 236, 221, 0.08);
   }
 }
 
-* {
-  box-sizing: border-box;
-}
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
 
-html,
-body,
-#app {
-  min-height: 100%;
-}
+  html,
+  body,
+  #app {
+    min-height: 100%;
+  }
 
-html {
-  background-color: var(--bg-base);
-}
+  html {
+    background-color: var(--bg-base);
+  }
 
-::selection {
-  background: var(--selection-bg);
-}
+  ::selection {
+    background: var(--selection-bg);
+  }
 
-body {
-  margin: 0;
-  color: var(--sea-ink);
-  font-family: var(--font-sans);
-  background-color: var(--bg-base);
-  /* Editorial paper: subtle warm radial wash + a hairline column rule
-     in the gutter. No saturated radials — the surface should read as
-     printed paper, not glowing glass. */
-  background-image:
-    radial-gradient(1200px 720px at 88% -8%, var(--hero-a), transparent 62%),
-    radial-gradient(900px 540px at -10% 110%, var(--hero-c), transparent 64%),
-    linear-gradient(180deg, var(--foam) 0%, var(--bg-base) 100%);
-  overflow-x: clip;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+  body {
+    margin: 0;
+    color: var(--sea-ink);
+    font-family: var(--font-sans);
+    background-color: var(--bg-base);
+    /* Dotted drafting paper. */
+    background-image: radial-gradient(var(--dots) 1.2px, transparent 1.3px);
+    background-size: 22px 22px;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
-/* Faint vertical column rule down the page — magazine layout cue.
-   Sits behind everything via z-index: -1 and is invisible on narrow
-   viewports (the page is single-column there anyway). */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: -1;
-  background-image: linear-gradient(
-    to right,
-    transparent calc(50% - 0.5px),
-    var(--line) calc(50% - 0.5px),
-    var(--line) calc(50% + 0.5px),
-    transparent calc(50% + 0.5px)
-  );
-  opacity: 0;
-}
+  /* Visible, consistent keyboard focus everywhere. */
+  :focus-visible {
+    outline: 3px solid var(--focus-outline);
+    outline-offset: 2px;
+  }
 
-@media (min-width: 1100px) {
-  body::before {
-    opacity: 0.32;
+  h1,
+  h2,
+  h3,
+  .font-serif {
+    font-variation-settings: "SOFT" 100;
+  }
+
+  a {
+    color: var(--lagoon-deep);
+    text-decoration-color: color-mix(
+      in oklab,
+      var(--lagoon-deep) 50%,
+      transparent
+    );
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+  }
+
+  a:hover {
+    color: var(--sea-ink);
+    text-decoration-color: var(--sea-ink);
+  }
+
+  code,
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+
+  code {
+    font-size: 0.88em;
+    border: 1px solid var(--line);
+    background: var(--sand);
+    border-radius: 6px;
+    padding: 1px 6px;
+  }
+
+  pre code {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    border-radius: 0;
+    font-size: inherit;
+    color: inherit;
   }
 }
 
-a {
-  color: var(--lagoon-deep);
-  text-decoration-color: color-mix(
-    in oklab,
-    var(--lagoon-deep) 50%,
-    transparent
-  );
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
+@layer components {
+  .page-wrap {
+    width: min(1180px, calc(100% - 2rem));
+    margin-inline: auto;
+  }
 
-a:hover {
-  color: var(--sea-ink);
-  text-decoration-color: var(--sea-ink);
-}
+  .display-title {
+    font-family: var(--font-serif);
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
 
-code,
-.font-mono {
-  font-family: var(--font-mono);
-}
+  .display-title em {
+    font-style: normal;
+    color: var(--lagoon-deep);
+  }
 
-code {
-  font-size: 0.88em;
-  border: 1px solid var(--line);
-  background: color-mix(
-    in oklab,
-    var(--surface-strong) 84%,
-    var(--bg-base) 16%
-  );
-  border-radius: 4px;
-  padding: 1px 6px;
-}
+  /* The Dollhouse card: ink outline + offset sticker shadow. */
+  .island-shell {
+    border: 2px solid var(--line-strong);
+    background: var(--surface-strong);
+    box-shadow: 0 4px 0 var(--shadow-ink);
+  }
 
-pre code {
-  border: 0;
-  background: transparent;
-  padding: 0;
-  border-radius: 0;
-  font-size: inherit;
-  color: inherit;
-}
+  .feature-card {
+    background: var(--surface-strong);
+    position: relative;
+    transition:
+      transform 180ms ease,
+      box-shadow 180ms ease;
+  }
 
-.page-wrap {
-  width: min(1080px, calc(100% - 2rem));
-  margin-inline: auto;
-}
+  .feature-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 var(--shadow-ink);
+  }
 
-.display-title {
-  font-family: var(--font-serif);
-  font-weight: 700;
-  letter-spacing: -0.012em;
-  /* Editorial leading — tight for big serif headlines. */
-  line-height: 1.02;
-}
+  button,
+  .island-shell,
+  a {
+    transition:
+      background-color 160ms ease,
+      color 160ms ease,
+      border-color 160ms ease,
+      transform 160ms ease,
+      box-shadow 160ms ease;
+  }
 
-.display-title em {
-  font-style: italic;
-  font-weight: 500;
-  color: var(--lagoon-deep);
-}
+  /* Eyebrow / kicker. */
+  .island-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-weight: 800;
+    font-size: 0.7rem;
+    color: var(--kicker);
+  }
 
-/* Hairline-bordered plate. Replaces the previous glassy "island" treatment
-   with a flatter, paper-like surface. The shadow is intentionally tiny —
-   editorial layouts don't lift; they sit. */
-.island-shell {
-  border: 1px solid var(--line);
-  background: var(--surface-strong);
-  box-shadow:
-    0 1px 0 var(--inset-glint) inset,
-    0 1px 2px rgba(20, 28, 21, 0.04),
-    0 12px 28px -18px rgba(20, 28, 21, 0.18);
-  backdrop-filter: blur(2px);
-}
-
-.feature-card {
-  background: var(--surface-strong);
-  position: relative;
-  overflow: hidden;
-  transition:
-    transform 200ms ease,
-    border-color 200ms ease,
-    box-shadow 200ms ease;
-}
-
-/* Editorial hover: lifts a fraction, gains a brass top-rule. The rule is
-   drawn with a pseudo-element clipped to the card's rounded corners. */
-.feature-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: var(--lagoon);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.feature-card:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in oklab, var(--lagoon) 36%, var(--line));
-  box-shadow:
-    0 1px 0 var(--inset-glint) inset,
-    0 18px 36px -20px rgba(20, 28, 21, 0.32);
-}
-
-.feature-card:hover::before {
-  transform: scaleX(1);
-}
-
-button,
-.island-shell,
-a {
-  transition:
-    background-color 180ms ease,
-    color 180ms ease,
-    border-color 180ms ease,
-    transform 180ms ease;
-}
-
-/* Small-caps brass eyebrow. The thin top-rule turns it into a magazine
-   section kicker without a wrapper element. */
-.island-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  font-weight: 700;
-  font-size: 0.66rem;
-  color: var(--kicker);
-}
-
-.island-kicker::before {
-  content: "";
-  display: inline-block;
-  width: 22px;
-  height: 1px;
-  background: var(--kicker);
-}
-
-/* Vertical brass rule for section heroes. Usage:
-   <section class="hero-rule"> ... </section> */
-.hero-rule {
-  position: relative;
-  padding-left: 1.25rem;
-}
-
-.hero-rule::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0.4rem;
-  bottom: 0.4rem;
-  width: 2px;
-  background: linear-gradient(to bottom, var(--lagoon), transparent);
-}
-
-@media (min-width: 640px) {
   .hero-rule {
-    padding-left: 1.5rem;
+    position: relative;
+    padding-left: 1.25rem;
   }
-}
 
-.nav-link {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
-  color: var(--sea-ink-soft);
-  font-weight: 500;
-}
+  .hero-rule::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.4rem;
+    bottom: 0.4rem;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--lagoon);
+  }
 
-.nav-link::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: -6px;
-  width: 100%;
-  height: 1px;
-  transform: scaleX(0);
-  transform-origin: left;
-  background: var(--lagoon);
-  transition: transform 170ms ease;
-}
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    color: var(--sea-ink-soft);
+    font-weight: 650;
+  }
 
-.nav-link:hover,
-.nav-link.is-active {
-  color: var(--sea-ink);
-}
+  .nav-link:hover,
+  .nav-link.is-active {
+    color: var(--sea-ink);
+  }
 
-.nav-link:hover::after,
-.nav-link.is-active::after {
-  transform: scaleX(1);
-}
+  .rise-in {
+    animation: rise-in 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
 
-.rise-in {
-  animation: rise-in 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  /* ---------------------------------------------------------------------------
+   Interactive primitives
+   --------------------------------------------------------------------------- */
+
+  .btn-primary,
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 999px;
+    border: 2px solid var(--line-strong);
+    font-weight: 750;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 0 3px 0 var(--shadow-ink);
+    white-space: nowrap;
+  }
+
+  .btn-primary {
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-text);
+  }
+
+  .btn-primary:hover {
+    background: var(--btn-primary-bg-hover);
+    color: var(--btn-primary-text);
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary {
+    background: var(--btn-secondary-bg);
+    color: var(--btn-secondary-text);
+    border-color: var(--btn-secondary-border);
+  }
+
+  .btn-secondary:hover {
+    background: var(--btn-secondary-bg-hover);
+    color: var(--btn-secondary-text);
+    transform: translateY(-1px);
+  }
+
+  .btn-primary:active,
+  .btn-secondary:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--shadow-ink);
+  }
+
+  .btn-primary:disabled,
+  .btn-secondary:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .input-field {
+    background: var(--input-bg);
+    color: var(--sea-ink);
+    border: 2px solid var(--input-border);
+    border-radius: 12px;
+    transition:
+      border-color 160ms ease,
+      box-shadow 160ms ease;
+  }
+
+  .input-field::placeholder {
+    color: color-mix(in oklab, var(--sea-ink-soft) 80%, transparent);
+  }
+
+  .input-field:focus {
+    outline: none;
+    border-color: var(--input-border-focus);
+    box-shadow: 0 0 0 3px var(--focus-ring);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.15rem 0.6rem;
+    border: 1.5px solid var(--chip-line);
+    background: var(--chip-bg);
+    color: var(--sea-ink);
+    font-size: 0.72rem;
+    font-weight: 750;
+    border-radius: 999px;
+  }
+
+  /* Status chips used by upkeep. */
+  .chip-overdue {
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-text);
+    border-color: transparent;
+  }
+
+  .chip-soon {
+    background: var(--butter);
+    color: #2b2520;
+    border-color: transparent;
+  }
+
+  .chip-later {
+    background: color-mix(in oklab, var(--sage) 30%, var(--card));
+    color: var(--sea-ink);
+  }
+
+  /* ---------------------------------------------------------------------------
+   Isometric house
+   --------------------------------------------------------------------------- */
+
+  .iso-stage {
+    position: relative;
+    touch-action: pan-y;
+  }
+
+  .iso-stage svg text {
+    font-family: var(--font-sans);
+  }
+
+  .iso-room {
+    cursor: pointer;
+    outline: none;
+  }
+
+  .iso-room .iso-hit {
+    fill: transparent;
+  }
+
+  .iso-room:hover .iso-floor-top,
+  .iso-room.is-active .iso-floor-top {
+    filter: brightness(1.04) saturate(1.15);
+  }
+
+  .iso-room .iso-focus {
+    opacity: 0;
+  }
+
+  .iso-room:focus-visible .iso-focus,
+  .iso-room.is-active .iso-focus {
+    opacity: 1;
+  }
+
+  .iso-dim {
+    filter: grayscale(1) brightness(1.12) contrast(0.7);
+  }
+
+  :root[data-theme="dark"] .iso-dim {
+    filter: grayscale(1) brightness(0.7) contrast(0.8);
+  }
+
+  .iso-pin {
+    transition: transform 180ms ease;
+  }
+
+  /* Bottom sheet (mobile room detail). */
+  .sheet-enter {
+    animation: sheet-up 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
 }
 
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -450,104 +568,43 @@ a {
   }
 }
 
-/* ---------------------------------------------------------------------------
-   Interactive primitives — use these utility classes to keep buttons and
-   inputs consistent across light/dark without hard-coded colors.
-   --------------------------------------------------------------------------- */
-
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  background: var(--btn-primary-bg);
-  color: var(--btn-primary-text);
-  border: 1px solid color-mix(in oklab, var(--btn-primary-bg) 80%, transparent);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  text-decoration: none;
-  cursor: pointer;
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.16) inset,
-    0 10px 24px -14px
-      color-mix(in oklab, var(--btn-primary-bg) 80%, transparent);
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
 
-.btn-primary:hover {
-  background: var(--btn-primary-bg-hover);
-  color: var(--btn-primary-text);
-  transform: translateY(-1px);
+/* Form controls need a 3:1 boundary (WCAG 1.4.11); this deliberately sits
+   outside the layers so it wins over the lighter per-component borders. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(
+    [type="range"]
+  ),
+select,
+textarea {
+  border-color: var(--input-border);
 }
 
-.btn-primary:focus-visible {
-  outline: 2px solid var(--btn-primary-bg-hover);
-  outline-offset: 2px;
+.sr-only-focusable:not(:focus):not(:focus-within) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
-.btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  background: var(--btn-secondary-bg);
-  color: var(--btn-secondary-text);
-  border: 1px solid var(--btn-secondary-border);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  text-decoration: none;
-  cursor: pointer;
-  backdrop-filter: blur(4px);
-}
-
-.btn-secondary:hover {
-  background: var(--btn-secondary-bg-hover);
-  color: var(--btn-secondary-text);
-  border-color: color-mix(
-    in oklab,
-    var(--lagoon) 36%,
-    var(--btn-secondary-border)
-  );
-  transform: translateY(-1px);
-}
-
-.btn-secondary:focus-visible {
-  outline: 2px solid var(--lagoon-deep);
-  outline-offset: 2px;
-}
-
-.input-field {
-  background: var(--input-bg);
-  color: var(--sea-ink);
-  border: 1px solid var(--input-border);
-  border-radius: 6px;
-  backdrop-filter: blur(2px);
-  transition:
-    border-color 160ms ease,
-    box-shadow 160ms ease;
-}
-
-.input-field::placeholder {
-  color: color-mix(in oklab, var(--sea-ink-soft) 80%, transparent);
-}
-
-.input-field:focus {
-  outline: none;
-  border-color: var(--input-border-focus);
-  box-shadow: 0 0 0 3px var(--focus-ring);
-}
-
-/* Badge — small editorial label for room categories, doc types, etc. */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.18rem 0.55rem;
-  border: 1px solid var(--chip-line);
-  background: var(--chip-bg);
-  color: var(--lagoon-deep);
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  border-radius: 3px;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

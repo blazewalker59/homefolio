@@ -29,6 +29,7 @@ describe("D1 test harness", () => {
       "documents",
       "activities",
       "shapes",
+      "maintenance_tasks",
     ]) {
       expect(names, `missing table ${t}`).toContain(t);
     }

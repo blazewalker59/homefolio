@@ -22,6 +22,9 @@ type Room = InferSelectModel<typeof rooms>;
 type SystemUnit = InferSelectModel<typeof systemUnits>;
 
 export const Route = createFileRoute("/_app/items")({
+  validateSearch: (s: Record<string, unknown>): { add?: boolean } => ({
+    add: s.add === true || s.add === "true" ? true : undefined,
+  }),
   loader: async () => {
     try {
       const { templates, items, rooms, systemUnits } = await getItemsPageFn();
@@ -45,7 +48,8 @@ function ItemsPage() {
   } = Route.useLoaderData();
 
   const [items, setItems] = useState(initialItems);
-  const [showCreate, setShowCreate] = useState(false);
+  const { add } = Route.useSearch();
+  const [showCreate, setShowCreate] = useState(!!add);
   const [editingItem, setEditingItem] = useState<Item | null>(null);
   const [movingItem, setMovingItem] = useState<Item | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -143,22 +147,19 @@ function ItemsPage() {
     <main className="page-wrap px-4 pb-8 pt-6">
       <header className="rise-in mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-[var(--line)] pb-4">
         <div>
-          <p className="island-kicker mb-1">The catalogue</p>
-          <h1 className="font-serif text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">
-            Items
+          <p className="island-kicker mb-1">Everything you've catalogued</p>
+          <h1 className="font-serif text-3xl font-bold text-[var(--sea-ink)] sm:text-4xl">
+            Things
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
             onClick={() => setShowCreate(true)}
-            className="rounded-sm bg-[var(--lagoon-deep)] px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--on-accent)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+            className="btn-primary px-4 py-2 text-sm"
           >
             Add Item
           </button>
-          <Link
-            to="/templates"
-            className="rounded-sm border border-[var(--line)] bg-[var(--surface-strong)] px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--sea-ink)] transition hover:border-[var(--lagoon-deep)] hover:text-[var(--lagoon-deep)]"
-          >
+          <Link to="/templates" className="btn-secondary px-4 py-2 text-sm">
             Manage Templates
           </Link>
         </div>
@@ -325,9 +326,7 @@ function ItemCard({
         </p>
       )}
       {item.template?.category && (
-        <span className="inline-flex rounded-full bg-[var(--lagoon-deep)]/10 px-2.5 py-0.5 text-xs font-medium text-[var(--lagoon-deep)]">
-          {item.template.category}
-        </span>
+        <span className="badge">{item.template.category}</span>
       )}
     </article>
   );
@@ -380,7 +379,7 @@ function CreateItemModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-6 shadow-lg">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[1.4rem] border-2 border-[var(--line-strong)] bg-[var(--surface-strong)] p-6 shadow-[0_5px_0_var(--shadow-ink)]">
         <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">
           Add Item
         </h2>
@@ -518,7 +517,7 @@ function CreateItemModal({
             <button
               type="submit"
               disabled={pending || !name.trim()}
-              className="flex-1 rounded-full bg-[var(--lagoon-deep)] px-6 py-3 text-sm font-semibold text-[var(--on-accent)]"
+              className="btn-primary flex-1 px-6 py-3 text-sm"
             >
               {pending ? "Creating…" : "Create Item"}
             </button>
@@ -570,7 +569,7 @@ function EditItemModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-6 shadow-lg">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[1.4rem] border-2 border-[var(--line-strong)] bg-[var(--surface-strong)] p-6 shadow-[0_5px_0_var(--shadow-ink)]">
         <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">
           Edit Item
         </h2>
@@ -687,7 +686,7 @@ function EditItemModal({
             <button
               type="submit"
               disabled={pending || !name.trim()}
-              className="flex-1 rounded-full bg-[var(--lagoon-deep)] px-6 py-3 text-sm font-semibold text-[var(--on-accent)]"
+              className="btn-primary flex-1 px-6 py-3 text-sm"
             >
               {pending ? "Saving…" : "Save Changes"}
             </button>
@@ -720,7 +719,7 @@ function MoveItemModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-6 shadow-lg">
+      <div className="w-full max-w-md rounded-[1.4rem] border-2 border-[var(--line-strong)] bg-[var(--surface-strong)] p-6 shadow-[0_5px_0_var(--shadow-ink)]">
         <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">
           Move Item
         </h2>
@@ -758,7 +757,7 @@ function MoveItemModal({
             <button
               type="submit"
               disabled={pending}
-              className="flex-1 rounded-full bg-[var(--lagoon-deep)] px-6 py-3 text-sm font-semibold text-[var(--on-accent)]"
+              className="btn-primary flex-1 px-6 py-3 text-sm"
             >
               {pending ? "Moving…" : "Move Item"}
             </button>

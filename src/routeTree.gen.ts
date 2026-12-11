@@ -19,9 +19,13 @@ import { Route as TemplatesRouteImport } from './routes/templates'
 import { Route as AppActivitiesRouteImport } from './routes/_app.activities'
 import { Route as AppBlueprintRouteImport } from './routes/_app.blueprint'
 import { Route as AppDocumentsRouteImport } from './routes/_app.documents'
+import { Route as AppHomeRouteImport } from './routes/_app.home'
 import { Route as AppItemsRouteImport } from './routes/_app.items'
 import { Route as AppRoomsRouteImport } from './routes/_app.rooms'
+import { Route as AppSettingsRouteImport } from './routes/_app.settings'
 import { Route as AppSystemsRouteImport } from './routes/_app.systems'
+import { Route as AppUpkeepRouteImport } from './routes/_app.upkeep'
+import { Route as AppRoomsRoomIdRouteImport } from './routes/_app.rooms_.$roomId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -72,6 +76,11 @@ const AppDocumentsRoute = AppDocumentsRouteImport.update({
   path: '/documents',
   getParentRoute: () => AppRoute,
 } as any)
+const AppHomeRoute = AppHomeRouteImport.update({
+  id: '/home',
+  path: '/home',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppItemsRoute = AppItemsRouteImport.update({
   id: '/items',
   path: '/items',
@@ -82,9 +91,24 @@ const AppRoomsRoute = AppRoomsRouteImport.update({
   path: '/rooms',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsRoute = AppSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSystemsRoute = AppSystemsRouteImport.update({
   id: '/systems',
   path: '/systems',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppUpkeepRoute = AppUpkeepRouteImport.update({
+  id: '/upkeep',
+  path: '/upkeep',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRoomsRoomIdRoute = AppRoomsRoomIdRouteImport.update({
+  id: '/rooms_/$roomId',
+  path: '/rooms/$roomId',
   getParentRoute: () => AppRoute,
 } as any)
 
@@ -98,9 +122,13 @@ export interface FileRoutesByFullPath {
   '/activities': typeof AppActivitiesRoute
   '/blueprint': typeof AppBlueprintRoute
   '/documents': typeof AppDocumentsRoute
+  '/home': typeof AppHomeRoute
   '/items': typeof AppItemsRoute
   '/rooms': typeof AppRoomsRoute
+  '/settings': typeof AppSettingsRoute
   '/systems': typeof AppSystemsRoute
+  '/upkeep': typeof AppUpkeepRoute
+  '/rooms/$roomId': typeof AppRoomsRoomIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -112,9 +140,13 @@ export interface FileRoutesByTo {
   '/activities': typeof AppActivitiesRoute
   '/blueprint': typeof AppBlueprintRoute
   '/documents': typeof AppDocumentsRoute
+  '/home': typeof AppHomeRoute
   '/items': typeof AppItemsRoute
   '/rooms': typeof AppRoomsRoute
+  '/settings': typeof AppSettingsRoute
   '/systems': typeof AppSystemsRoute
+  '/upkeep': typeof AppUpkeepRoute
+  '/rooms/$roomId': typeof AppRoomsRoomIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -128,9 +160,13 @@ export interface FileRoutesById {
   '/_app/activities': typeof AppActivitiesRoute
   '/_app/blueprint': typeof AppBlueprintRoute
   '/_app/documents': typeof AppDocumentsRoute
+  '/_app/home': typeof AppHomeRoute
   '/_app/items': typeof AppItemsRoute
   '/_app/rooms': typeof AppRoomsRoute
+  '/_app/settings': typeof AppSettingsRoute
   '/_app/systems': typeof AppSystemsRoute
+  '/_app/upkeep': typeof AppUpkeepRoute
+  '/_app/rooms_/$roomId': typeof AppRoomsRoomIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -144,9 +180,13 @@ export interface FileRouteTypes {
     | '/activities'
     | '/blueprint'
     | '/documents'
+    | '/home'
     | '/items'
     | '/rooms'
+    | '/settings'
     | '/systems'
+    | '/upkeep'
+    | '/rooms/$roomId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -158,9 +198,13 @@ export interface FileRouteTypes {
     | '/activities'
     | '/blueprint'
     | '/documents'
+    | '/home'
     | '/items'
     | '/rooms'
+    | '/settings'
     | '/systems'
+    | '/upkeep'
+    | '/rooms/$roomId'
   id:
     | '__root__'
     | '/'
@@ -173,9 +217,13 @@ export interface FileRouteTypes {
     | '/_app/activities'
     | '/_app/blueprint'
     | '/_app/documents'
+    | '/_app/home'
     | '/_app/items'
     | '/_app/rooms'
+    | '/_app/settings'
     | '/_app/systems'
+    | '/_app/upkeep'
+    | '/_app/rooms_/$roomId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -260,6 +308,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDocumentsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/home': {
+      id: '/_app/home'
+      path: '/home'
+      fullPath: '/home'
+      preLoaderRoute: typeof AppHomeRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/items': {
       id: '/_app/items'
       path: '/items'
@@ -274,11 +329,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRoomsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings': {
+      id: '/_app/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/systems': {
       id: '/_app/systems'
       path: '/systems'
       fullPath: '/systems'
       preLoaderRoute: typeof AppSystemsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/upkeep': {
+      id: '/_app/upkeep'
+      path: '/upkeep'
+      fullPath: '/upkeep'
+      preLoaderRoute: typeof AppUpkeepRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/rooms_/$roomId': {
+      id: '/_app/rooms_/$roomId'
+      path: '/rooms/$roomId'
+      fullPath: '/rooms/$roomId'
+      preLoaderRoute: typeof AppRoomsRoomIdRouteImport
       parentRoute: typeof AppRoute
     }
   }
@@ -288,18 +364,26 @@ interface AppRouteChildren {
   AppActivitiesRoute: typeof AppActivitiesRoute
   AppBlueprintRoute: typeof AppBlueprintRoute
   AppDocumentsRoute: typeof AppDocumentsRoute
+  AppHomeRoute: typeof AppHomeRoute
   AppItemsRoute: typeof AppItemsRoute
   AppRoomsRoute: typeof AppRoomsRoute
+  AppSettingsRoute: typeof AppSettingsRoute
   AppSystemsRoute: typeof AppSystemsRoute
+  AppUpkeepRoute: typeof AppUpkeepRoute
+  AppRoomsRoomIdRoute: typeof AppRoomsRoomIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppActivitiesRoute: AppActivitiesRoute,
   AppBlueprintRoute: AppBlueprintRoute,
   AppDocumentsRoute: AppDocumentsRoute,
+  AppHomeRoute: AppHomeRoute,
   AppItemsRoute: AppItemsRoute,
   AppRoomsRoute: AppRoomsRoute,
+  AppSettingsRoute: AppSettingsRoute,
   AppSystemsRoute: AppSystemsRoute,
+  AppUpkeepRoute: AppUpkeepRoute,
+  AppRoomsRoomIdRoute: AppRoomsRoomIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

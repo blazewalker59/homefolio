@@ -1,25 +1,14 @@
 import { Link, useRouterState } from "@tanstack/react-router";
+import { Search } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
-import { signOut, useAuth } from "@/lib/auth/hooks";
-import { useSidebar } from "@/lib/sidebar-context";
-
-// Routes that live inside the tabbed `_app` layout, where the config sidebar
-// (and its mobile drawer) provide the user/home/search/theme controls.
-const APP_PREFIXES = [
-  "/rooms",
-  "/systems",
-  "/items",
-  "/documents",
-  "/activities",
-];
+import { BrandMark, Wordmark } from "./brand/BrandMark";
+import { useAuth } from "@/lib/auth/hooks";
+import { APP_NAV, isAppPath } from "@/lib/nav";
 
 export default function Header() {
   const { status, user } = useAuth();
-  const { setOpen } = useSidebar();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const isAppRoute = APP_PREFIXES.some(
-    (p) => pathname === p || pathname.startsWith(`${p}/`),
-  );
+  const inApp = isAppPath(pathname);
 
   const avatar = user?.avatarUrl || user?.image || null;
   const initial =
@@ -27,35 +16,66 @@ export default function Header() {
     "?";
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[var(--line)] bg-[var(--header-bg)] backdrop-blur-lg">
-      <div className="page-wrap flex flex-wrap items-center gap-x-4 gap-y-2 py-3 sm:py-4">
+    <header className="sticky top-0 z-50 border-b-2 border-[var(--line-strong)] bg-[var(--header-bg)] backdrop-blur-lg">
+      <a
+        href="#main"
+        className="sr-only-focusable absolute left-3 top-3 z-[70] rounded-full bg-[var(--card)] px-4 py-2 font-bold"
+      >
+        Skip to content
+      </a>
+      <div className="mx-auto flex max-w-[1400px] items-center gap-4 px-4 py-2.5 sm:px-6">
         <Link
-          to="/"
-          className="group flex items-center gap-3 no-underline"
+          to={inApp ? "/home" : "/"}
+          className="flex shrink-0 items-center gap-2 no-underline"
           aria-label="Homefolio — home"
         >
-          {/* Monogram H plate — flat brass square, magazine masthead style. */}
-          <span className="grid h-9 w-9 place-items-center rounded-sm border border-[var(--line)] bg-[var(--surface-strong)] font-serif text-base font-bold tracking-tight text-[var(--lagoon-deep)] transition group-hover:border-[var(--lagoon-deep)] group-hover:bg-[var(--lagoon-deep)] group-hover:text-[var(--on-accent)]">
-            H
-          </span>
-          <span className="flex flex-col leading-none">
-            <span className="text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-[var(--sea-ink-soft)]">
-              Vol.&nbsp;I
-            </span>
-            <span className="font-serif text-lg font-bold tracking-tight text-[var(--sea-ink)]">
-              Homefolio
-            </span>
-          </span>
+          <BrandMark size={34} />
+          <Wordmark className="text-[1.45rem]" />
         </Link>
 
-        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-          {status === "authenticated" && isAppRoute && (
-            // Opens the config popout drawer at every breakpoint.
-            <button
-              type="button"
-              onClick={() => setOpen(true)}
+        {inApp && (
+          <nav aria-label="Sections" className="hidden lg:block">
+            <ul className="flex items-center gap-0.5 rounded-full border-2 border-[var(--line-strong)] bg-[var(--card)] p-1 shadow-[0_3px_0_var(--shadow-ink)]">
+              {APP_NAV.map(({ to, label }) => (
+                <li key={to}>
+                  <Link
+                    to={to}
+                    className="block rounded-full px-3 py-1.5 text-sm font-bold text-[var(--sea-ink)] no-underline hover:bg-[var(--sand)] xl:px-3.5"
+                    activeProps={{
+                      className:
+                        "!bg-[var(--sea-ink)] !text-[var(--bg-base)] hover:!bg-[var(--sea-ink)]",
+                      "aria-current": "page",
+                    }}
+                  >
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+
+        <div className="ml-auto flex items-center gap-2">
+          {inApp && (
+            <Link
+              to="/search"
+              search={{ q: "" }}
+              aria-label="Search the house"
+              className="hidden items-center gap-2 rounded-full border-2 border-[var(--line-strong)] bg-[var(--card)] px-3.5 py-1.5 text-sm font-semibold text-[var(--sea-ink-soft)] no-underline shadow-[0_3px_0_var(--shadow-ink)] hover:text-[var(--sea-ink)] sm:flex"
+            >
+              <Search
+                className="h-4 w-4"
+                strokeWidth={2.4}
+                aria-hidden="true"
+              />
+              <span className="hidden md:inline">Search the house…</span>
+            </Link>
+          )}
+          {inApp ? (
+            <Link
+              to="/settings"
               aria-label="Account & settings"
-              className="grid h-9 w-9 place-items-center overflow-hidden rounded-full border border-[var(--line)] bg-[var(--surface-strong)] text-sm font-bold text-[var(--lagoon-deep)] transition hover:border-[var(--lagoon-deep)]"
+              className="grid h-10 w-10 place-items-center overflow-hidden rounded-full border-2 border-[var(--line-strong)] bg-[var(--butter)] text-sm font-extrabold text-[#2b2520] no-underline shadow-[0_3px_0_var(--shadow-ink)]"
             >
               {avatar ? (
                 <img
@@ -66,29 +86,19 @@ export default function Header() {
               ) : (
                 initial
               )}
-            </button>
-          )}
-          {status === "authenticated" && !isAppRoute && (
+            </Link>
+          ) : (
             <>
-              <button
-                type="button"
-                onClick={() => signOut()}
-                className="rounded-sm px-3 py-1.5 text-sm font-medium text-[var(--sea-ink-soft)] transition hover:bg-[var(--link-bg-hover)] hover:text-[var(--sea-ink)]"
-              >
-                Sign out
-              </button>
               <ThemeToggle />
-            </>
-          )}
-          {status === "anonymous" && (
-            <>
-              <Link
-                to="/sign-in"
-                className="rounded-sm px-3 py-1.5 text-sm font-medium text-[var(--sea-ink-soft)] no-underline transition hover:bg-[var(--link-bg-hover)] hover:text-[var(--sea-ink)]"
-              >
-                Sign in
-              </Link>
-              <ThemeToggle />
+              {status === "authenticated" ? (
+                <Link to="/home" className="btn-primary px-4 py-2 text-sm">
+                  Open my house
+                </Link>
+              ) : (
+                <Link to="/sign-in" className="btn-secondary px-4 py-2 text-sm">
+                  Sign in
+                </Link>
+              )}
             </>
           )}
         </div>

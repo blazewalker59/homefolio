@@ -41,7 +41,7 @@ export const Route = createFileRoute("/search")({
 });
 
 function SearchPage() {
-  const { home, results, query } = Route.useLoaderData();
+  const { results, query } = Route.useLoaderData();
   const [searchInput, setSearchInput] = useState(query);
   const navigate = Route.useNavigate();
 
@@ -53,18 +53,14 @@ function SearchPage() {
   }
 
   return (
-    <main className="page-wrap px-4 pb-8 pt-14">
-      <section className="rise-in border-b border-[var(--line)] pb-10 sm:pb-12">
-        <div className="mb-6 flex items-center justify-between text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-[var(--sea-ink-soft)]">
-          <span>{home.name || "My Home"}</span>
-          <span className="font-mono text-[var(--lagoon-deep)]">Discovery</span>
-        </div>
-        <p className="island-kicker mb-4">Find anything</p>
-        <h1 className="display-title mb-5 max-w-3xl text-5xl text-[var(--sea-ink)] sm:text-7xl">
-          Search<span className="text-[var(--lagoon-deep)]">.</span>
+    <main id="main" className="page-wrap px-0 pb-28 pt-6 lg:pb-8">
+      <section className="pb-8">
+        <p className="island-kicker mb-2">Find anything</p>
+        <h1 className="mb-3 font-serif text-4xl font-bold sm:text-5xl">
+          Search the house
         </h1>
-        <p className="mb-8 max-w-2xl font-serif text-lg italic text-[var(--sea-ink-soft)] sm:text-xl">
-          Search across rooms, systems, items, documents, and activities.
+        <p className="mb-6 max-w-2xl text-lg text-[var(--sea-ink-soft)]">
+          Rooms, systems, things, papers and the log — all at once.
         </p>
 
         <form onSubmit={handleSearch} className="mb-8">
@@ -77,10 +73,7 @@ function SearchPage() {
               className="flex-1 rounded-sm border border-[var(--line)] bg-[var(--surface-strong)] px-4 py-2.5 text-sm text-[var(--sea-ink)] placeholder:text-[var(--sea-ink-soft)] focus:border-[var(--lagoon-deep)] focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)]"
               autoFocus
             />
-            <button
-              type="submit"
-              className="rounded-sm bg-[var(--lagoon-deep)] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--on-accent)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-            >
+            <button type="submit" className="btn-primary px-5 py-2.5 text-sm">
               Search
             </button>
           </div>

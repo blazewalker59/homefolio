@@ -226,5 +226,5 @@ function formatFileSize(bytes: number): string {
 }
 
 function formatDate(date: Date): string {
-  return new Date(date).toLocaleDateString();
+  return new Date(date).toLocaleDateString("en-US", { timeZone: "UTC" });
 }

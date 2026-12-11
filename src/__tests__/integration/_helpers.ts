@@ -21,6 +21,7 @@ export function testDb(): Database {
  * excluded — wiping it would make the setup file re-apply the schema.
  */
 const TABLES_CHILD_FIRST = [
+  "maintenance_tasks",
   "shapes",
   "activities",
   "documents",

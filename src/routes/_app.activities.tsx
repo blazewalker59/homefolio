@@ -2,7 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import type { activities } from "@/db/schema";
 import type { InferSelectModel } from "drizzle-orm";
-import type { ActivityType } from "@/lib/activity";
+import type { ActivityType } from "@/lib/activity-types";
 import { getHomeFn } from "@/server/home";
 import {
   createActivityFn,
@@ -10,7 +10,7 @@ import {
   listActivitiesFn,
 } from "@/server/activity";
 import { DropdownMenu } from "@/components/DropdownMenu";
-import { ACTIVITY_TYPES } from "@/lib/activity";
+import { ACTIVITY_TYPES } from "@/lib/activity-types";
 
 type Activity = InferSelectModel<typeof activities>;
 
@@ -33,6 +33,9 @@ const ACTIVITY_TYPE_ICONS: Record<string, string> = {
 };
 
 export const Route = createFileRoute("/_app/activities")({
+  validateSearch: (s: Record<string, unknown>): { add?: boolean } => ({
+    add: s.add === true || s.add === "true" ? true : undefined,
+  }),
   loader: async () => {
     try {
       const home = await getHomeFn();
@@ -59,7 +62,8 @@ export const Route = createFileRoute("/_app/activities")({
 function ActivitiesPage() {
   const { activities: initialActivities } = Route.useLoaderData();
   const [activities, setActivities] = useState(initialActivities);
-  const [showForm, setShowForm] = useState(false);
+  const { add } = Route.useSearch();
+  const [showForm, setShowForm] = useState(!!add);
   const [formType, setFormType] = useState<ActivityType>("other");
   const [formDate, setFormDate] = useState(
     new Date().toISOString().split("T")[0],
@@ -144,6 +148,9 @@ function ActivitiesPage() {
       year: "numeric",
       month: "short",
       day: "numeric",
+      // Dates are stored as UTC midnights; formatting in UTC keeps SSR and the
+      // client in agreement and shows the day the user actually picked.
+      timeZone: "UTC",
     }).format(date);
   }
 
@@ -164,14 +171,14 @@ function ActivitiesPage() {
     <main className="page-wrap px-4 pb-8 pt-6">
       <header className="rise-in mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-[var(--line)] pb-4">
         <div>
-          <p className="island-kicker mb-1">The chronicle</p>
-          <h1 className="font-serif text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">
-            Activities
+          <p className="island-kicker mb-1">Your house's story</p>
+          <h1 className="font-serif text-3xl font-bold text-[var(--sea-ink)] sm:text-4xl">
+            Log
           </h1>
         </div>
         <button
           onClick={() => setShowForm(true)}
-          className="rounded-sm bg-[var(--lagoon-deep)] px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--on-accent)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+          className="btn-primary px-4 py-2 text-sm"
         >
           Log Activity
         </button>
@@ -263,7 +270,7 @@ function ActivitiesPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex-1 rounded-sm bg-[var(--lagoon-deep)] px-6 py-3 text-sm font-semibold text-[var(--on-accent)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+                className="btn-primary flex-1 px-6 py-3 text-sm"
               >
                 {submitting ? "Saving..." : "Log Activity"}
               </button>
