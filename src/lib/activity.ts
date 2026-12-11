@@ -11,27 +11,12 @@
  */
 
 import { and, desc, eq } from "drizzle-orm";
+import type { ActivityType, EntityType } from "./activity-types";
 import { getDb } from "@/db/client";
 import { activities } from "@/db/schema";
 
-export type ActivityType =
-  | "maintenance"
-  | "purchase"
-  | "improvement"
-  | "repair"
-  | "inspection"
-  | "other";
-
-export const ACTIVITY_TYPES: Array<ActivityType> = [
-  "maintenance",
-  "purchase",
-  "improvement",
-  "repair",
-  "inspection",
-  "other",
-];
-
-export type EntityType = "room" | "system" | "item";
+export type { ActivityType, EntityType } from "./activity-types";
+export { ACTIVITY_TYPES } from "./activity-types";
 
 /**
  * Create an activity entry.

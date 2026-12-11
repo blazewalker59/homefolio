@@ -47,6 +47,18 @@ export async function createShape(input: {
 }
 
 /**
+ * List every shape in a home (all floors), ordered by z then creation.
+ */
+export async function listShapesByHome(homeId: string) {
+  const db = await getDb();
+  return db
+    .select()
+    .from(shapes)
+    .where(eq(shapes.homeId, homeId))
+    .orderBy(shapes.z, shapes.createdAt);
+}
+
+/**
  * List all shapes on a floor, ordered by z then creation.
  */
 export async function listShapesByFloor(floorId: string) {

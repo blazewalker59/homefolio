@@ -3,7 +3,7 @@ import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 import Header from "../components/Header";
 import appCss from "../styles.css?url";
-import { SidebarProvider } from "@/lib/sidebar-context";
+import { ErrorPage, NotFoundPage } from "@/components/StatusPage";
 
 const THEME_INIT_SCRIPT = `(function(){try{var stored=window.localStorage.getItem('theme');var mode=(stored==='light'||stored==='dark'||stored==='auto')?stored:'auto';var prefersDark=window.matchMedia('(prefers-color-scheme: dark)').matches;var resolved=mode==='auto'?(prefersDark?'dark':'light'):mode;var root=document.documentElement;root.classList.remove('light','dark');root.classList.add(resolved);if(mode==='auto'){root.removeAttribute('data-theme')}else{root.setAttribute('data-theme',mode)}root.style.colorScheme=resolved;}catch(e){}})();`;
 
@@ -19,11 +19,34 @@ export const Route = createRootRoute({
       },
       {
         name: "theme-color",
-        content: "#2c5e42",
+        content: "#FBF4E9",
+        media: "(prefers-color-scheme: light)",
       },
       {
-        title: "Homefolio",
+        name: "theme-color",
+        content: "#1E1A17",
+        media: "(prefers-color-scheme: dark)",
       },
+      { title: "Homefolio — your home, opened up" },
+      {
+        name: "description",
+        content:
+          "Every room, receipt, warranty and filter change, kept in a little cutaway model of the house you live in.",
+      },
+      { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "Homefolio" },
+      { property: "og:title", content: "Homefolio — your home, opened up" },
+      {
+        property: "og:description",
+        content:
+          "Every room, receipt, warranty and filter change, kept in a little cutaway model of the house you live in.",
+      },
+      { property: "og:image", content: "https://homefolio.blaze.red/og.png" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: "https://homefolio.blaze.red/og.png" },
+      { name: "apple-mobile-web-app-title", content: "Homefolio" },
     ],
     links: [
       {
@@ -33,12 +56,12 @@ export const Route = createRootRoute({
       {
         rel: "icon",
         type: "image/svg+xml",
-        href: "/favicon.svg?v=1",
+        href: "/favicon.svg?v=2",
       },
       {
         rel: "apple-touch-icon",
         sizes: "180x180",
-        href: "/apple-touch-icon.png?v=1",
+        href: "/apple-touch-icon.png?v=2",
       },
       {
         rel: "manifest",
@@ -47,6 +70,10 @@ export const Route = createRootRoute({
     ],
   }),
   shellComponent: RootDocument,
+  notFoundComponent: NotFoundPage,
+  errorComponent: ({ error, reset }) => (
+    <ErrorPage error={error} reset={reset} />
+  ),
 });
 
 function RootDocument({ children }: { children: React.ReactNode }) {
@@ -57,10 +84,8 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body className="font-sans antialiased [overflow-wrap:anywhere]">
-        <SidebarProvider>
-          <Header />
-          {children}
-        </SidebarProvider>
+        <Header />
+        {children}
         <TanStackDevtools
           config={{
             position: "bottom-right",

@@ -592,6 +592,49 @@ export const shapes = sqliteTable(
 );
 
 // ──────────────────────────────────────────────────────────────────────────────
+// Maintenance task
+//
+// A recurring chore ("replace the furnace filter every 90 days"). Optionally
+// attached to a Room, System or Item (polymorphic, like activities; null means
+// the whole home, e.g. "clean the gutters"). The schedule is interval-based:
+// marking a task done sets last_done_at and rolls next_due_at forward by
+// interval_days, and logs a "maintenance" activity. next_due_at is stored (not
+// computed in SQL) so "what's due" is a single indexed range query.
+//
+// Added in migration 0001 as a brand-new table — purely additive, no existing
+// table or row is touched.
+// ──────────────────────────────────────────────────────────────────────────────
+
+export const maintenanceTasks = sqliteTable(
+  "maintenance_tasks",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    homeId: text("home_id")
+      .notNull()
+      .references(() => homes.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    entityType: text("entity_type"), // 'room' | 'system' | 'item' | null (whole home)
+    entityId: text("entity_id"),
+    intervalDays: integer("interval_days").notNull(),
+    lastDoneAt: integer("last_done_at", { mode: "timestamp" }),
+    nextDueAt: integer("next_due_at", { mode: "timestamp" }).notNull(),
+    notes: text("notes"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (t) => [
+    index("maintenance_home_due_idx").on(t.homeId, t.nextDueAt),
+    index("maintenance_entity_idx").on(t.entityType, t.entityId),
+  ],
+);
+
+// ──────────────────────────────────────────────────────────────────────────────
 // Relations
 // ──────────────────────────────────────────────────────────────────────────────
 
@@ -620,7 +663,18 @@ export const homesRelations = relations(homes, ({ one, many }) => ({
   activities: many(activities),
   floors: many(floors),
   shapes: many(shapes),
+  maintenanceTasks: many(maintenanceTasks),
 }));
+
+export const maintenanceTasksRelations = relations(
+  maintenanceTasks,
+  ({ one }) => ({
+    home: one(homes, {
+      fields: [maintenanceTasks.homeId],
+      references: [homes.id],
+    }),
+  }),
+);
 
 export const floorsRelations = relations(floors, ({ one, many }) => ({
   home: one(homes, { fields: [floors.homeId], references: [homes.id] }),

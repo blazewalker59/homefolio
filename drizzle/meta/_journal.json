@@ -8,6 +8,13 @@
       "when": 1786504253794,
       "tag": "0000_fat_chimera",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796962533044,
+      "tag": "0001_maintenance_tasks",
+      "breakpoints": true
     }
   ]
 }

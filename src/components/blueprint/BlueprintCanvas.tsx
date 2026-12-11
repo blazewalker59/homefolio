@@ -32,9 +32,14 @@ import {
   updateShapeFn,
 } from "@/server/shape";
 import { ROOM_CATEGORIES } from "@/lib/room-categories";
+import { shade, tintFor } from "@/lib/iso/palette";
 
 type Shape = InferSelectModel<typeof shapesTable>;
 type Room = InferSelectModel<typeof roomsTable>;
+
+// Canvas can't resolve CSS variables, so the Dollhouse colours are literal.
+const INK = "#2B2520";
+const TERRA = "#E0603A";
 
 const GRID = 24; // world units per grid cell
 const MIN_SCALE = 0.3;
@@ -111,6 +116,11 @@ export default function BlueprintCanvas({
   const editable = mode === "edit";
   const roomName = (roomId: string | null) =>
     roomId ? (rooms.find((r) => r.id === roomId)?.name ?? "Room") : null;
+  // Linked shapes take their room's Dollhouse tint; unlinked ones stay pale.
+  const shapeFill = (roomId: string | null) => {
+    const room = roomId ? rooms.find((r) => r.id === roomId) : undefined;
+    return room ? shade(tintFor(room.category), 0.35) : "rgba(43,37,32,0.06)";
+  };
   const containerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -591,7 +601,7 @@ export default function BlueprintCanvas({
               <button
                 onClick={() => handleDelete(selectedId)}
                 title="Delete shape (Del)"
-                className="rounded-full p-2 text-[var(--sea-ink-soft)] transition hover:bg-[var(--danger,#c0392b)]/10 hover:text-[var(--danger,#c0392b)]"
+                className="rounded-full p-2 text-[var(--sea-ink-soft)] transition hover:bg-[var(--danger-bg)] hover:text-[var(--danger-fg)]"
               >
                 <Trash2 className="h-4 w-4" strokeWidth={2} />
               </button>
@@ -636,7 +646,7 @@ export default function BlueprintCanvas({
 
       <div
         ref={containerRef}
-        className="h-[calc(100svh-12rem)] w-full overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] md:h-[calc(100vh-13rem)]"
+        className="h-[calc(100svh-15rem)] w-full overflow-hidden rounded-[1.4rem] border-2 border-[var(--line-strong)] bg-[var(--surface-strong)] shadow-[0_4px_0_var(--shadow-ink)] md:h-[calc(100vh-13rem)]"
         // `touchAction: none` stops the browser from scrolling/zooming the page
         // when the user draws or pans on touch — the canvas owns the gesture.
         style={{
@@ -658,7 +668,7 @@ export default function BlueprintCanvas({
               <Line
                 key={i}
                 points={pts}
-                stroke="rgba(120,140,150,0.18)"
+                stroke="rgba(43,37,32,0.12)"
                 strokeWidth={1}
               />
             ))}
@@ -676,8 +686,8 @@ export default function BlueprintCanvas({
                   }}
                   points={flatten(s.points)}
                   closed
-                  fill={s.color ?? "rgba(31,122,140,0.18)"}
-                  stroke="var(--lagoon-deep, #1f7a8c)"
+                  fill={s.color ?? shapeFill(s.roomId)}
+                  stroke={INK}
                   strokeWidth={isSelected ? 3 : 2}
                   opacity={pending ? 0.5 : 1}
                   draggable={editable && tool === "select" && !pending}
@@ -748,7 +758,7 @@ export default function BlueprintCanvas({
                   text={text}
                   fontSize={13}
                   fontStyle={s.roomId ? "bold" : "normal"}
-                  fill="var(--sea-ink, #1c3a44)"
+                  fill={INK}
                   listening={false}
                 />
               );
@@ -762,8 +772,8 @@ export default function BlueprintCanvas({
               keepRatio={false}
               ignoreStroke
               anchorSize={9}
-              borderStroke="var(--lagoon-deep, #1f7a8c)"
-              anchorStroke="var(--lagoon-deep, #1f7a8c)"
+              borderStroke={TERRA}
+              anchorStroke={TERRA}
             />
 
             {/* Draggable vertices for the selected shape. Drag to reshape;
@@ -779,7 +789,7 @@ export default function BlueprintCanvas({
                   y={p.y}
                   radius={6}
                   fill="#ffffff"
-                  stroke="var(--lagoon-deep, #1f7a8c)"
+                  stroke={INK}
                   strokeWidth={2}
                   draggable
                   onDragMove={(e) =>
@@ -807,8 +817,8 @@ export default function BlueprintCanvas({
                 y={draftRect.y}
                 width={draftRect.width}
                 height={draftRect.height}
-                fill="rgba(31,122,140,0.12)"
-                stroke="var(--lagoon-deep, #1f7a8c)"
+                fill="rgba(224,96,58,0.14)"
+                stroke={INK}
                 strokeWidth={1}
                 dash={[6, 4]}
               />

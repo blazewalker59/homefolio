@@ -188,14 +188,14 @@ function DocumentsPage() {
     <main className="page-wrap px-4 pb-8 pt-6">
       <header className="rise-in mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-[var(--line)] pb-4">
         <div>
-          <p className="island-kicker mb-1">The paper trail</p>
-          <h1 className="font-serif text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">
-            Documents
+          <p className="island-kicker mb-1">Receipts, manuals, warranties</p>
+          <h1 className="font-serif text-3xl font-bold text-[var(--sea-ink)] sm:text-4xl">
+            Papers
           </h1>
         </div>
         <button
           onClick={() => setShowUpload(true)}
-          className="rounded-sm bg-[var(--lagoon-deep)] px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--on-accent)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+          className="btn-primary px-4 py-2 text-sm"
         >
           Upload Document
         </button>
@@ -513,5 +513,5 @@ function formatFileSize(bytes: number): string {
 }
 
 function formatDate(date: Date): string {
-  return new Date(date).toLocaleDateString();
+  return new Date(date).toLocaleDateString("en-US", { timeZone: "UTC" });
 }

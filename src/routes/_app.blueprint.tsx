@@ -183,12 +183,12 @@ function BlueprintPage() {
   }
 
   return (
-    <main className="page-wrap px-4 pb-4 pt-4">
-      <header className="rise-in mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-3">
+    <main className="page-wrap px-0 pb-4 pt-5">
+      <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="island-kicker mb-1">Lay it out</p>
-          <h1 className="font-serif text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">
-            Blueprint
+          <h1 className="font-serif text-3xl font-bold text-[var(--sea-ink)] sm:text-4xl">
+            Layout
           </h1>
         </div>
 
@@ -196,7 +196,7 @@ function BlueprintPage() {
         <div
           role="tablist"
           aria-label="Blueprint mode"
-          className="flex items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--surface-strong)] p-1"
+          className="flex items-center overflow-hidden rounded-full border-2 border-[var(--line-strong)] bg-[var(--card)] shadow-[0_2px_0_var(--shadow-ink)]"
         >
           {(["view", "edit"] as const).map((m) => {
             const active = mode === m;
@@ -207,9 +207,9 @@ function BlueprintPage() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setMode(m)}
-                className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] transition ${
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-bold transition ${
                   active
-                    ? "bg-[var(--lagoon-deep)] text-[var(--on-accent)]"
+                    ? "bg-[var(--sea-ink)] text-[var(--bg-base)]"
                     : "text-[var(--sea-ink-soft)] hover:text-[var(--sea-ink)]"
                 }`}
               >
@@ -233,7 +233,7 @@ function BlueprintPage() {
           <button
             onClick={handleAdd}
             disabled={busy}
-            className="inline-flex items-center gap-2 rounded-sm bg-[var(--lagoon-deep)] px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--on-accent)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md disabled:opacity-50"
+            className="inline-flex items-center gap-2 btn-primary px-4 py-2 text-sm disabled:opacity-50"
           >
             <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
             Add floor
@@ -253,10 +253,10 @@ function BlueprintPage() {
               return (
                 <div
                   key={floor.id}
-                  className={`flex items-center gap-1 rounded-full border px-1 py-1 transition ${
+                  className={`flex items-center gap-1 rounded-full border-2 border-[var(--line-strong)] px-1 py-0.5 shadow-[0_2px_0_var(--shadow-ink)] transition ${
                     isActive
-                      ? "border-[var(--lagoon-deep)] bg-[var(--lagoon-deep)]/10"
-                      : "border-[var(--line)] bg-[var(--surface-strong)]"
+                      ? "bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)]"
+                      : "bg-[var(--card)]"
                   }`}
                 >
                   {isEditing ? (
@@ -293,10 +293,10 @@ function BlueprintPage() {
                         role="tab"
                         aria-selected={isActive}
                         onClick={() => setSelectedId(floor.id)}
-                        className={`rounded-full px-3 py-1 text-sm font-medium transition ${
+                        className={`rounded-full px-3 py-1 text-sm font-bold transition ${
                           isActive
-                            ? "text-[var(--lagoon-deep)]"
-                            : "text-[var(--sea-ink-soft)] hover:text-[var(--sea-ink)]"
+                            ? "text-[var(--btn-primary-text)]"
+                            : "text-[var(--sea-ink)]"
                         }`}
                       >
                         {floor.name}
@@ -307,7 +307,7 @@ function BlueprintPage() {
                             onClick={() => move(floor.id, -1)}
                             disabled={busy || floors[0]?.id === floor.id}
                             aria-label="Move floor up"
-                            className="rounded-full p-1 text-[var(--sea-ink-soft)] transition hover:bg-[var(--link-bg-hover)] hover:text-[var(--sea-ink)] disabled:opacity-30"
+                            className="rounded-full p-1 text-current transition hover:bg-white/20 disabled:opacity-40"
                           >
                             <ChevronLeft
                               className="h-3.5 w-3.5"
@@ -320,7 +320,7 @@ function BlueprintPage() {
                               busy || floors[floors.length - 1]?.id === floor.id
                             }
                             aria-label="Move floor down"
-                            className="rounded-full p-1 text-[var(--sea-ink-soft)] transition hover:bg-[var(--link-bg-hover)] hover:text-[var(--sea-ink)] disabled:opacity-30"
+                            className="rounded-full p-1 text-current transition hover:bg-white/20 disabled:opacity-40"
                           >
                             <ChevronRight
                               className="h-3.5 w-3.5"
@@ -330,7 +330,7 @@ function BlueprintPage() {
                           <button
                             onClick={() => startRename(floor)}
                             aria-label="Rename floor"
-                            className="rounded-full p-1 text-[var(--sea-ink-soft)] transition hover:bg-[var(--link-bg-hover)] hover:text-[var(--sea-ink)]"
+                            className="rounded-full p-1 text-current transition hover:bg-white/20"
                           >
                             <Pencil className="h-3.5 w-3.5" strokeWidth={2} />
                           </button>
@@ -338,7 +338,7 @@ function BlueprintPage() {
                             onClick={() => handleDelete(floor)}
                             disabled={busy}
                             aria-label="Delete floor"
-                            className="rounded-full p-1 text-[var(--sea-ink-soft)] transition hover:bg-[var(--danger,#c0392b)]/10 hover:text-[var(--danger,#c0392b)]"
+                            className="rounded-full p-1 text-current transition hover:bg-white/20"
                           >
                             <Trash2 className="h-3.5 w-3.5" strokeWidth={2} />
                           </button>
@@ -353,7 +353,7 @@ function BlueprintPage() {
             <button
               onClick={handleAdd}
               disabled={busy}
-              className="flex items-center gap-1 rounded-full border border-dashed border-[var(--line)] px-3 py-1.5 text-sm font-medium text-[var(--sea-ink-soft)] transition hover:border-[var(--lagoon-deep)] hover:text-[var(--lagoon-deep)] disabled:opacity-50"
+              className="flex items-center gap-1 rounded-full border-2 border-dashed border-[var(--line-strong)] px-3 py-1 text-sm font-bold text-[var(--sea-ink)] transition hover:bg-[var(--sand)] disabled:opacity-50"
             >
               <Plus
                 className="h-3.5 w-3.5"
@@ -402,7 +402,7 @@ function BlueprintPage() {
 function CanvasFallback() {
   return (
     <div
-      className="h-[calc(100svh-12rem)] w-full rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] md:h-[calc(100vh-13rem)]"
+      className="h-[calc(100svh-15rem)] w-full rounded-[1.4rem] border-2 border-[var(--line-strong)] bg-[var(--surface-strong)] shadow-[0_4px_0_var(--shadow-ink)] md:h-[calc(100vh-13rem)]"
       style={{
         backgroundImage:
           "linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px)",

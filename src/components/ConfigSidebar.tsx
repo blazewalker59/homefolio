@@ -110,7 +110,7 @@ export default function ConfigSidebar({
       {/* Active home ------------------------------------------------ */}
       <section className="border-t border-[var(--line)] pt-6">
         <div className="mb-3 flex items-center justify-between">
-          <p className="island-kicker">Active Home</p>
+          <p className="island-kicker">Your house</p>
           {!isEditing && (
             <button
               onClick={() => setIsEditing(true)}
@@ -136,7 +136,7 @@ export default function ConfigSidebar({
               <dl className="mt-4 grid grid-cols-2 gap-3">
                 {stats.map((s) => (
                   <div key={s.kicker}>
-                    <dt className="text-[0.58rem] uppercase tracking-[0.16em] text-[var(--sea-ink-soft)]">
+                    <dt className="text-xs font-semibold text-[var(--sea-ink-soft)]">
                       {s.kicker}
                     </dt>
                     <dd className="text-sm font-semibold text-[var(--sea-ink)]">
@@ -148,7 +148,7 @@ export default function ConfigSidebar({
             )}
 
             <div className="mt-4 rounded-sm border border-[var(--line)] bg-[var(--surface-strong)] px-3 py-2.5">
-              <p className="text-[0.58rem] uppercase tracking-[0.16em] text-[var(--sea-ink-soft)]">
+              <p className="text-xs font-semibold text-[var(--sea-ink-soft)]">
                 Total Invested
               </p>
               <p className="font-serif text-xl font-bold text-[var(--lagoon-deep)]">
@@ -300,8 +300,8 @@ export default function ConfigSidebar({
           search={{ q: "" }}
           className="flex items-center justify-between rounded-sm px-2 py-2 text-sm font-medium text-[var(--sea-ink)] no-underline transition hover:bg-[var(--link-bg-hover)]"
         >
-          <span>Search</span>
-          <span aria-hidden="true">🔍</span>
+          <span>Search the house</span>
+          <span aria-hidden="true">→</span>
         </Link>
         <div className="mt-3 flex items-center justify-between px-2">
           <span className="text-sm font-medium text-[var(--sea-ink-soft)]">

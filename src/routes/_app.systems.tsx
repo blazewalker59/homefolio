@@ -268,13 +268,13 @@ function SystemsPage() {
       <header className="rise-in mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-[var(--line)] pb-4">
         <div>
           <p className="island-kicker mb-1">Behind the walls</p>
-          <h1 className="font-serif text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">
+          <h1 className="font-serif text-3xl font-bold text-[var(--sea-ink)] sm:text-4xl">
             Systems
           </h1>
         </div>
         <button
           onClick={() => setShowCreate(true)}
-          className="rounded-sm bg-[var(--lagoon-deep)] px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--on-accent)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+          className="btn-primary px-4 py-2 text-sm"
         >
           Add System
         </button>
@@ -532,7 +532,7 @@ function NameFormModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-[var(--line)] bg-[var(--surface-strong)] p-6 shadow-lg">
+      <div className="w-full max-w-md rounded-[1.4rem] border-2 border-[var(--line-strong)] bg-[var(--surface-strong)] p-6 shadow-[0_5px_0_var(--shadow-ink)]">
         <h2 className="mb-4 text-xl font-bold text-[var(--sea-ink)]">
           {title}
         </h2>
@@ -560,14 +560,14 @@ function NameFormModal({
               type="button"
               onClick={onCancel}
               disabled={pending}
-              className="flex-1 rounded-full border border-[var(--line)] bg-[var(--surface-strong)] px-6 py-3 text-sm font-semibold text-[var(--sea-ink)] transition hover:bg-[var(--link-bg-hover)] disabled:opacity-50"
+              className="btn-secondary flex-1 px-6 py-3 text-sm"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={pending || !name.trim()}
-              className="flex-1 rounded-full bg-[var(--lagoon-deep)] px-6 py-3 text-sm font-semibold text-[var(--on-accent)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+              className="btn-primary flex-1 px-6 py-3 text-sm"
             >
               {pending ? "Saving…" : title.includes("Add") ? "Add" : "Save"}
             </button>

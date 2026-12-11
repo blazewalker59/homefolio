@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth/hooks";
 import { updateHomeFn } from "@/server/home";
 
@@ -13,11 +13,11 @@ function SetupPage() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Redirect to sign-in if not authenticated.
-  if (status === "anonymous") {
-    void navigate({ to: "/sign-in" });
-    return null;
-  }
+  // Redirect to sign-in if not authenticated (in an effect, not during render).
+  useEffect(() => {
+    if (status === "anonymous") void navigate({ to: "/sign-in" });
+  }, [status, navigate]);
+  if (status === "anonymous") return null;
 
   // Show loading state while auth is resolving.
   if (status === "loading") {
@@ -58,7 +58,7 @@ function SetupPage() {
           bathCount: bathCount ? parseInt(bathCount, 10) : null,
         },
       });
-      void navigate({ to: "/" });
+      void navigate({ to: "/home" });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save");
       setPending(false);
@@ -66,14 +66,18 @@ function SetupPage() {
   }
 
   return (
-    <main className="page-wrap flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12">
-      <section className="w-full max-w-2xl border-t-2 border-[var(--lagoon-deep)] bg-[var(--surface-strong)] px-7 py-9 shadow-[0_24px_60px_-40px_rgba(26,24,20,0.4)] backdrop-blur sm:px-10 sm:py-12">
-        <p className="island-kicker mb-3">Issue No. 001</p>
+    <main
+      id="main"
+      className="page-wrap flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12"
+    >
+      <section className="island-shell w-full max-w-2xl rounded-[1.6rem] px-7 py-9 sm:px-10 sm:py-12">
+        <p className="island-kicker mb-3">Step 1 of 2 · the house</p>
         <h1 className="display-title mb-3 text-4xl text-[var(--sea-ink)] sm:text-5xl">
-          Open the file<span className="text-[var(--lagoon-deep)]">.</span>
+          Where do you live?
         </h1>
-        <p className="mb-8 max-w-xl font-serif text-base italic text-[var(--sea-ink-soft)] sm:text-lg">
-          A few details about the property. You can revise everything later.
+        <p className="mb-8 max-w-xl text-base text-[var(--sea-ink-soft)] sm:text-lg">
+          A few details about the place. Next you'll add rooms and we'll build
+          your cutaway. You can change all of this later.
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -194,9 +198,9 @@ function SetupPage() {
             <button
               type="submit"
               disabled={pending}
-              className="flex-1 rounded-full bg-[var(--lagoon-deep)] px-6 py-3 text-sm font-semibold text-[var(--on-accent)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+              className="btn-primary flex-1 px-6 py-3 text-sm"
             >
-              {pending ? "Saving…" : "Save and continue"}
+              {pending ? "Saving…" : "Continue to rooms"}
             </button>
           </div>
         </form>
