@@ -1,5 +1,5 @@
 import { Link, createFileRoute, redirect } from "@tanstack/react-router";
-import { BellRing, FileText, MousePointerClick, WifiOff } from "lucide-react";
+import { BellRing, FileText, Lock, MousePointerClick } from "lucide-react";
 import { getHomeFn } from "@/server/home";
 import { signInWithGoogle } from "@/lib/auth/hooks";
 import { IsoHouse } from "@/components/iso/IsoHouse";
@@ -38,9 +38,9 @@ const FEATURES = [
     body: "Manuals, warranties and receipts attach to the room, system or thing they belong to — and add up what you've invested.",
   },
   {
-    icon: WifiOff,
-    title: "Yours, and it works offline",
-    body: "Installs like an app on your phone. No ads, no selling your floor plan to anyone.",
+    icon: Lock,
+    title: "Yours, and nobody else's",
+    body: "Add it to your phone's home screen like an app. No ads, no selling your floor plan to anyone.",
   },
 ];
 
@@ -80,7 +80,7 @@ function Landing() {
           </div>
           <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold text-[var(--sea-ink-soft)]">
             <li>✓ Builds itself from your room list</li>
-            <li>✓ Works offline</li>
+            <li>✓ Reminders that reschedule themselves</li>
             <li>✓ Free</li>
           </ul>
         </div>
