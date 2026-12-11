@@ -34,6 +34,7 @@ export type CloudflareEnv = {
   DOCUMENTS_BUCKET?: R2Bucket;
   BETTER_AUTH_SECRET?: string;
   BETTER_AUTH_URL?: string;
+  BETTER_AUTH_EXTRA_HOSTS?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   [key: string]: unknown;
