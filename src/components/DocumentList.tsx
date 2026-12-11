@@ -59,6 +59,8 @@ export function DocumentList({ entityType, entityId }: DocumentListProps) {
 
   useEffect(() => {
     loadDocuments();
+    // Reload only when the entity changes; loadDocuments is recreated each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entityType, entityId]);
 
   async function handleDelete(documentId: string) {

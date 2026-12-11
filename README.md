@@ -31,9 +31,11 @@ bun run dev                # dev server on :3000
 ## Verify
 
 ```bash
-bun run check      # prettier --check + eslint
+bun run fmt:check  # prettier --check
+bun run lint       # eslint --max-warnings 0
 bun run typecheck  # tsc --noEmit
-bun run test:run   # tests
+bun run test       # unit tests + tear properties, then real-D1 integration tests
+bun run test:model # tear model tests (src/__tests__/model/*.tear.ts)
 bun run ci         # all of the above + build
 ```
 
@@ -41,13 +43,20 @@ bun run ci         # all of the above + build
 
 ```bash
 bun run build      # Cloudflare Workers bundle -> dist/
-bun run ship       # ci + deploy to production
+bun run ship       # ci + migrate:remote + deploy:dist + smoke (production)
 bun run cf:tail    # tail production logs
 ```
 
-CI (`.github/workflows/ci.yml`) verifies every push/PR, then on push to `main`
-applies D1 migrations and deploys. Requires `CLOUDFLARE_API_TOKEN` and
-`CLOUDFLARE_ACCOUNT_ID` repo secrets.
+CI (`.github/workflows/ci.yml`) calls the shared reusable workflow in
+[blazewalker59/ci](https://github.com/blazewalker59/ci): `bun run ci` on every
+PR and push, then on push to `main` it applies D1 migrations, deploys the
+tested `dist/` and polls `https://homefolio.blaze.red/health`. A nightly run
+explores fresh tear seeds. Requires the `CLOUDFLARE_API_TOKEN` and
+`CLOUDFLARE_ACCOUNT_ID` secrets.
+
+tear failures print a replay line (`PBT_REPLAY=tpbt1_… bunx vitest run …` for
+properties, `tear test … --replay tpbt1_…` for model tests) that reproduces the
+failing case exactly.
 
 ## Database
 
@@ -58,7 +67,7 @@ table).
 ```bash
 bun run db:generate       # generate a migration from schema changes
 bun run db:migrate:local  # apply to the local (miniflare) D1
-bun run db:migrate:remote # apply to production D1
+bun run migrate:remote    # apply to production D1
 bun run db:studio         # open Drizzle Studio (needs CLOUDFLARE_* in .env.local)
 ```
 

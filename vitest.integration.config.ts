@@ -8,9 +8,10 @@ import {
  * Integration tests: real code against a real D1, in-process.
  *
  * Separate from vitest.config.ts because the two need different runtimes. The
- * unit suite runs on jsdom with hand-written fakes — every one of those tests
- * mocks `@/db/client` wholesale, so not one of them would notice if the SQL
- * were invalid. This suite runs inside workerd with an actual D1 binding, so
+ * unit suite runs pure code on jsdom. It used to mock `@/db/client` wholesale,
+ * which is how a migration that rewrote every column type passed it
+ * untouched; those files are gone. This suite runs inside workerd with an
+ * actual D1 binding (and a local R2 bucket), so
  * prepared statements, SQLite's own functions, and column type affinity all
  * behave the way they do in production rather than the way a fake was written
  * to behave.
@@ -45,6 +46,8 @@ export default defineConfig({
         // Binding name matches production (`env.DB`), so src/db/client.ts
         // works unmodified.
         d1Databases: { DB: "homefolio-test" },
+        // Local R2 for the document tests; same binding name as production.
+        r2Buckets: ["DOCUMENTS_BUCKET"],
         // Handed to applyD1Migrations in the setup file.
         bindings: { TEST_MIGRATIONS: migrations },
       },
@@ -53,7 +56,6 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": new URL("./src", import.meta.url).pathname,
-      "@test": new URL("./src/__tests__/_setup", import.meta.url).pathname,
       "#": new URL("./src", import.meta.url).pathname,
       // See _tanstack-stub.ts: server modules import createServerFn, which
       // resolves virtual entry specifiers that only exist in the real

@@ -98,7 +98,6 @@ export function dbFromEnv(env: CloudflareEnv): Database {
  * to be. Keeping the signature avoids a mechanical churn commit across every
  * server function for no behavioural gain.
  */
-// eslint-disable-next-line @typescript-eslint/require-await
 export async function getDb(): Promise<Database> {
   return dbFromEnv(getCloudflareEnv());
 }

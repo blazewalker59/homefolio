@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { gen, property } from "@anomaly/tear/pbt";
+import { propTest } from "@anomaly/tear/pbt/vitest";
 import type { LayoutFloor } from "@/lib/iso/layout";
 import {
   isBackEdge,
@@ -35,13 +37,69 @@ describe("iso geometry", () => {
     expect(z.y).toBe(-1);
   });
 
-  it("normalises winding and drops duplicate / collinear points", () => {
-    const ccw = [...rectPolygon(0, 0, 3, 2)].reverse();
-    const withJunk = [ccw[0], ccw[0], { x: 3, y: 1 }, ...ccw.slice(1), ccw[0]];
-    const n = normalizePolygon(withJunk);
-    expect(n).toHaveLength(4);
-    expect(signedArea(n)).toBeGreaterThan(0);
-  });
+  // Rectangles and L-shapes, either winding, any start vertex, with junk
+  // added: a repeated vertex, a collinear midpoint, a closing duplicate.
+  const roomOutline = gen
+    .record({
+      x: gen.int({ min: -5, max: 5 }),
+      y: gen.int({ min: -5, max: 5 }),
+      w: gen.int({ min: 2, max: 6 }),
+      h: gen.int({ min: 2, max: 6 }),
+      notch: gen.bool(),
+      a: gen.int({ min: 0, max: 9 }),
+      b: gen.int({ min: 0, max: 9 }),
+      reverse: gen.bool(),
+      start: gen.int({ min: 0, max: 5 }),
+      junk: gen.constantFrom("none", "repeat", "midpoint", "closed"),
+    })
+    .map((r) => {
+      const { x, y, w, h } = r;
+      const nx = x + 1 + (r.a % (w - 1));
+      const ny = y + 1 + (r.b % (h - 1));
+      const corners = r.notch
+        ? [
+            { x, y },
+            { x: nx, y },
+            { x: nx, y: ny },
+            { x: x + w, y: ny },
+            { x: x + w, y: y + h },
+            { x, y: y + h },
+          ]
+        : rectPolygon(x, y, w, h);
+      const area = r.notch ? w * h - (x + w - nx) * (ny - y) : w * h;
+      let pts = r.reverse ? [...corners].reverse() : corners;
+      const k = r.start % pts.length;
+      pts = [...pts.slice(k), ...pts.slice(0, k)];
+      if (r.junk === "repeat") pts = [pts[0], ...pts];
+      if (r.junk === "closed") pts = [...pts, pts[0]];
+      if (r.junk === "midpoint")
+        pts = [
+          pts[0],
+          { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 },
+          ...pts.slice(1),
+        ];
+      return { pts, corners: corners.length, area, junk: r.junk };
+    });
+
+  propTest(
+    "normalizePolygon keeps the outline: clockwise, true corners only, same area, translation-invariant",
+    property(
+      roomOutline,
+      gen.int({ min: -20, max: 20 }),
+      gen.int({ min: -20, max: 20 }),
+      ({ pts, corners, area, junk }, dx, dy, cx) => {
+        cx.collect(`${corners} corners, junk: ${junk}`);
+        const n = normalizePolygon(pts);
+        expect(n.length, "true corners only").toBe(corners);
+        expect(signedArea(n), "clockwise, same area").toBe(area);
+        const move = (ps: Array<{ x: number; y: number }>) =>
+          ps.map((p) => ({ x: p.x + dx, y: p.y + dy }));
+        expect(normalizePolygon(move(pts)), "translation-invariant").toEqual(
+          move(n),
+        );
+      },
+    ),
+  );
 
   it("classifies back edges (facing away from the viewer)", () => {
     const edges = polygonEdges(normalizePolygon(rectPolygon(0, 0, 2, 2)));

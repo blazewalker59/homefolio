@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { gen, property } from "@anomaly/tear/pbt";
+import { propTest } from "@anomaly/tear/pbt/vitest";
 import {
+  DAY_MS,
   SOON_DAYS,
+  compareDue,
   daysUntil,
   describeDue,
   describeInterval,
@@ -15,34 +19,113 @@ import { roomBadges } from "@/lib/house-view";
 
 const d = (s: string) => new Date(s);
 
+/** 2026-01-01 .. 2028-12-31 (leap day and every DST change in it), any time of day. */
+const BASE_DAY = Date.UTC(2026, 0, 1) / DAY_MS;
+const dayGen = gen.int({ min: 0, max: 3 * 366 });
+const timeOfDayGen = gen.frequency([
+  [1, gen.constantFrom(0, DAY_MS - 1)],
+  [3, gen.int({ min: 0, max: DAY_MS - 1 })],
+]);
+const instantGen = gen
+  .tuple(dayGen, timeOfDayGen)
+  .map(([day, t]) => new Date((BASE_DAY + day) * DAY_MS + t));
+const intervalGen = gen.frequency([
+  [3, gen.int({ min: 1, max: 31 })],
+  [1, gen.int({ min: 1, max: 400 })],
+]);
+
+const sign = (n: number) => (n > 0 ? 1 : n < 0 ? -1 : 0);
+
 describe("maintenance schedule", () => {
-  it("rolls the next due date forward by the interval from the day it was done", () => {
-    expect(nextDueAfter(d("2026-12-10T19:45:00Z"), 90).toISOString()).toBe(
-      "2027-03-10T00:00:00.000Z",
-    );
-  });
+  propTest(
+    "nextDueAfter is exactly n UTC days after the UTC day it was done",
+    property(instantGen, intervalGen, timeOfDayGen, (doneAt, n, t, cx) => {
+      cx.collect(n === 1 ? "daily" : n <= 31 ? "<= month" : "longer");
+      const next = nextDueAfter(doneAt, n);
+      expect(next.getTime() % DAY_MS, "lands on UTC midnight").toBe(0);
+      expect(
+        next.getTime() - startOfUtcDay(doneAt).getTime(),
+        "n whole days after the day it was done",
+      ).toBe(n * DAY_MS);
+      const sameDay = new Date(startOfUtcDay(doneAt).getTime() + t);
+      expect(nextDueAfter(sameDay, n), "time of day doesn't matter").toEqual(
+        next,
+      );
+    }),
+  );
 
-  it("is independent of the time of day it was marked done", () => {
-    expect(nextDueAfter(d("2026-12-10T00:00:01Z"), 7)).toEqual(
-      nextDueAfter(d("2026-12-10T23:59:59Z"), 7),
-    );
-  });
+  propTest(
+    "daysUntil(nextDueAfter(now, n), now) === n",
+    property(instantGen, intervalGen, (now, n, cx) => {
+      cx.collect(now.getUTCHours() < 12 ? "morning" : "afternoon");
+      expect(daysUntil(nextDueAfter(now, n), now), "round-trip").toBe(n);
+    }),
+  );
 
-  it("handles month ends and leap years", () => {
-    expect(nextDueAfter(d("2028-02-28T12:00:00Z"), 1).toISOString()).toBe(
-      "2028-02-29T00:00:00.000Z",
-    );
-    expect(nextDueAfter(d("2026-01-31T12:00:00Z"), 30).toISOString()).toBe(
-      "2026-03-02T00:00:00.000Z",
-    );
-  });
+  propTest(
+    "dueStatus and needsAttention partition by daysUntil",
+    property(
+      instantGen,
+      gen.int({ min: -20, max: SOON_DAYS + 20 }),
+      timeOfDayGen,
+      (now, offset, t, cx) => {
+        const due = new Date(
+          startOfUtcDay(now).getTime() + offset * DAY_MS + t,
+        );
+        const days = daysUntil(due, now);
+        expect(days, "whole UTC days").toBe(offset);
+        const expected =
+          days < 0
+            ? "overdue"
+            : days === 0
+              ? "due-today"
+              : days <= SOON_DAYS
+                ? "soon"
+                : "later";
+        cx.collect(expected);
+        expect(dueStatus(due, now), "status").toBe(expected);
+        expect(needsAttention(due, now), "needs attention").toBe(
+          expected !== "later",
+        );
+      },
+    ),
+  );
 
-  it("validates intervals", () => {
-    expect(() => validateIntervalDays(0)).toThrow();
-    expect(() => validateIntervalDays(1.5)).toThrow();
-    expect(() => validateIntervalDays(4000)).toThrow();
-    expect(validateIntervalDays(365)).toBe(365);
-  });
+  propTest(
+    "compareDue is a total order consistent with daysUntil",
+    property(instantGen, instantGen, instantGen, (a, b, c, cx) => {
+      const [ta, tb, tc] = [a, b, c].map((x) => ({ nextDueAt: x }));
+      cx.collect(a.getTime() === b.getTime() ? "tie" : "distinct");
+      expect(compareDue(ta, ta), "reflexive").toBe(0);
+      expect(sign(compareDue(ta, tb)), "antisymmetric").toBe(
+        -sign(compareDue(tb, ta)),
+      );
+      if (compareDue(ta, tb) <= 0 && compareDue(tb, tc) <= 0)
+        expect(compareDue(ta, tc) <= 0, "transitive").toBe(true);
+      if (compareDue(ta, tb) < 0)
+        expect(
+          daysUntil(a, c) <= daysUntil(b, c),
+          "earlier due is never fewer days away",
+        ).toBe(true);
+    }),
+  );
+
+  propTest(
+    "validateIntervalDays accepts exactly the whole numbers 1..3650",
+    property(
+      gen.oneOf(
+        gen.int({ min: -2, max: 12 }),
+        gen.int({ min: 3640, max: 3660 }),
+        gen.float64({ min: -5, max: 3660 }),
+      ),
+      (n, cx) => {
+        const valid = Number.isInteger(n) && n >= 1 && n <= 3650;
+        cx.collect(valid ? "valid" : "rejected");
+        if (valid) expect(validateIntervalDays(n), "returns it").toBe(n);
+        else expect(() => validateIntervalDays(n), "throws").toThrow();
+      },
+    ),
+  );
 
   it("picks the initial due date: explicit > last done + interval > today", () => {
     const now = d("2026-12-10T15:00:00Z");
@@ -62,27 +145,6 @@ describe("maintenance schedule", () => {
         firstDueAt: d("2027-01-05T00:00:00Z"),
       }).toISOString(),
     ).toBe("2027-01-05T00:00:00.000Z");
-  });
-
-  it("classifies due status at the boundaries", () => {
-    const now = d("2026-12-10T22:00:00Z");
-    expect(dueStatus(d("2026-12-09T00:00:00Z"), now)).toBe("overdue");
-    expect(dueStatus(d("2026-12-10T00:00:00Z"), now)).toBe("due-today");
-    expect(dueStatus(d("2026-12-11T00:00:00Z"), now)).toBe("soon");
-    expect(
-      dueStatus(
-        new Date(startOfUtcDay(now).getTime() + SOON_DAYS * 86_400_000),
-        now,
-      ),
-    ).toBe("soon");
-    expect(
-      dueStatus(
-        new Date(startOfUtcDay(now).getTime() + (SOON_DAYS + 1) * 86_400_000),
-        now,
-      ),
-    ).toBe("later");
-    expect(needsAttention(d("2027-06-01T00:00:00Z"), now)).toBe(false);
-    expect(daysUntil(d("2026-12-04T00:00:00Z"), now)).toBe(-6);
   });
 
   it("describes due dates and intervals in plain words", () => {

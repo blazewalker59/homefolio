@@ -320,6 +320,78 @@ export function buildHouseLayout(input: {
   };
 }
 
+/** One floor's worth of Blueprint shapes that auto-arrange will create. */
+export interface ArrangeFloorPlan {
+  /** An existing Blueprint floor, or null when one named `name` must be created. */
+  floorId: string | null;
+  name: string;
+  /** New shapes, in Blueprint world units, each linked to one room. */
+  shapes: Array<{ roomId: string; points: Array<Pt> }>;
+}
+
+function toBlueprintPoints(poly: Array<Pt>, dx = 0, dy = 0): Array<Pt> {
+  return poly.map((p) => ({
+    x: (p.x + dx) * BLUEPRINT_GRID,
+    y: (p.y + dy) * BLUEPRINT_GRID,
+  }));
+}
+
+/**
+ * Plan the "auto-arrange" write (pure; the server function performs it).
+ *
+ * - Nothing placed yet: one entry per auto floor, reusing an existing floor
+ *   with the same name (case-insensitive), and a shape per room.
+ * - Some rooms placed: pack the unplaced indoor rooms into a new row below
+ *   everything already drawn on the chosen floor (default: the layout's
+ *   default floor). Throws if that floor doesn't exist.
+ *
+ * Never moves or deletes existing shapes.
+ */
+export function planAutoArrange(
+  input: {
+    rooms: Array<LayoutRoomInput>;
+    floors: Array<LayoutFloorInput>;
+    shapes: Array<LayoutShapeInput>;
+  },
+  floorId?: string,
+): Array<ArrangeFloorPlan> {
+  const layout = buildHouseLayout(input);
+  if (layout.source === "auto") {
+    const existing = new Map(
+      input.floors.map((f) => [f.name.toLowerCase(), f.id]),
+    );
+    return layout.floors.map((floor) => ({
+      floorId: existing.get(floor.name.toLowerCase()) ?? null,
+      name: floor.name,
+      shapes: floor.rooms.flatMap((room) =>
+        room.roomId
+          ? [{ roomId: room.roomId, points: toBlueprintPoints(room.polygon) }]
+          : [],
+      ),
+    }));
+  }
+  if (layout.source !== "blueprint" || layout.unplaced.length === 0) return [];
+  const target = floorId ?? layout.defaultFloorId;
+  const floor = input.floors.find((f) => f.id === target);
+  if (!floor) throw new Error("Floor not found or access denied");
+  const onFloor = input.shapes
+    .filter((s) => s.floorId === floor.id)
+    .flatMap((s) => s.points);
+  const b = onFloor.length ? bbox(onFloor) : { minX: 0, maxY: 0 };
+  const dx = Math.round(b.minX / BLUEPRINT_GRID);
+  const dy = Math.round(b.maxY / BLUEPRINT_GRID) + 1;
+  return [
+    {
+      floorId: floor.id,
+      name: floor.name,
+      shapes: packRooms(layout.unplaced).map((c) => ({
+        roomId: c.room.id,
+        points: toBlueprintPoints(rectPolygon(c.x, c.y, c.w, c.d), dx, dy),
+      })),
+    },
+  ];
+}
+
 /** Find which floor a room is on (null if unplaced/yard). */
 export function floorOfRoom(
   layout: HouseLayout,
